@@ -139,3 +139,55 @@ interface CaptureDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertRule(rule: CaptureRuleEntity)
 }
+
+/** A due reminder with its recurring payment, for the review list. */
+data class DueWithRecurring(
+    @androidx.room.Embedded(prefix = "due_") val due: RecurringDueEntity,
+    @androidx.room.Embedded val recurring: RecurringEntity,
+)
+
+@Dao
+interface RecurringDao {
+    @Query("SELECT * FROM recurring ORDER BY title COLLATE NOCASE, id")
+    fun observeAll(): Flow<List<RecurringEntity>>
+
+    @Query("SELECT * FROM recurring")
+    suspend fun all(): List<RecurringEntity>
+
+    @Query("SELECT * FROM recurring WHERE id = :id")
+    suspend fun getById(id: Long): RecurringEntity?
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insert(item: RecurringEntity): Long
+
+    @Update
+    suspend fun update(item: RecurringEntity)
+
+    @Query("DELETE FROM recurring WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
+    @Query("UPDATE recurring SET nextIndex = :nextIndex WHERE id = :id")
+    suspend fun setNextIndex(id: Long, nextIndex: Int)
+
+    /** Returns -1 when this reminder already exists (the check ran twice). */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertDue(due: RecurringDueEntity): Long
+
+    @Query(
+        """
+        SELECT d.id AS due_id, d.recurringId AS due_recurringId, d.dueEpochDay AS due_dueEpochDay, r.*
+        FROM recurring_due d JOIN recurring r ON r.id = d.recurringId
+        ORDER BY d.dueEpochDay, d.id
+        """
+    )
+    fun observeDue(): Flow<List<DueWithRecurring>>
+
+    @Query("SELECT COUNT(*) FROM recurring_due")
+    fun observeDueCount(): Flow<Int>
+
+    @Query("SELECT * FROM recurring_due WHERE id = :id")
+    suspend fun getDue(id: Long): RecurringDueEntity?
+
+    @Query("DELETE FROM recurring_due WHERE id = :id")
+    suspend fun deleteDue(id: Long)
+}

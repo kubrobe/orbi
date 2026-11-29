@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.rounded.Fingerprint
+import androidx.compose.material.icons.rounded.Autorenew
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -83,6 +84,7 @@ fun SettingsScreen(
     contentPadding: PaddingValues,
     onOpenCapture: () -> Unit,
     onOpenImport: () -> Unit,
+    onOpenRecurring: () -> Unit,
     viewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -130,6 +132,10 @@ fun SettingsScreen(
         }
         item(key = "import") {
             LinkRow(Icons.Rounded.Description, stringResource(R.string.import_title), stringResource(R.string.settings_import_body), onOpenImport, Modifier.enterAnimation(1))
+        }
+
+        item(key = "recurring") {
+            LinkRow(Icons.Rounded.Autorenew, stringResource(R.string.recurring_title), stringResource(R.string.settings_recurring_body), onOpenRecurring, Modifier.enterAnimation(1))
         }
 
         item(key = "budget") {

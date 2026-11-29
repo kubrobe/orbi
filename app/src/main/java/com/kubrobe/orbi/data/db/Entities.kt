@@ -8,6 +8,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.kubrobe.orbi.domain.CaptureDirection
 import com.kubrobe.orbi.domain.CurrencyCode
+import com.kubrobe.orbi.domain.RecurFrequency
 
 enum class WalletType { CASH, CARD, EWALLET }
 
@@ -133,4 +134,47 @@ data class CaptureRuleEntity(
     val walletId: Long?,
     val direction: CaptureDirection?,
     val autoAdd: Boolean,
+)
+
+/**
+ * A payment that repeats (rent, phone plan, a monthly stipend). Dates come from [startEpochDay]
+ * + [frequency] (see Recurrence); [nextIndex] is the first occurrence not handled yet.
+ * [autoAdd] = add it by itself on the day; otherwise remind and wait for the user.
+ */
+@Entity(
+    tableName = "recurring",
+    foreignKeys = [
+        ForeignKey(entity = WalletEntity::class, parentColumns = ["id"], childColumns = ["walletId"], onDelete = ForeignKey.RESTRICT),
+        ForeignKey(entity = CategoryEntity::class, parentColumns = ["id"], childColumns = ["categoryId"], onDelete = ForeignKey.SET_NULL),
+    ],
+    indices = [Index("walletId"), Index("categoryId")],
+)
+data class RecurringEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val title: String,
+    val walletId: Long,
+    val categoryId: Long?,
+    val type: TxType,
+    val amountMinor: Long,
+    val currency: CurrencyCode,
+    val frequency: RecurFrequency,
+    val startEpochDay: Long,
+    val endEpochDay: Long?,
+    val autoAdd: Boolean,
+    val nextIndex: Int = 0,
+    val createdAt: Long,
+)
+
+/** A reminder waiting for the user: "Rent was due on 1 Dec — add it?" */
+@Entity(
+    tableName = "recurring_due",
+    foreignKeys = [
+        ForeignKey(entity = RecurringEntity::class, parentColumns = ["id"], childColumns = ["recurringId"], onDelete = ForeignKey.CASCADE),
+    ],
+    indices = [Index(value = ["recurringId", "dueEpochDay"], unique = true)],
+)
+data class RecurringDueEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val recurringId: Long,
+    val dueEpochDay: Long,
 )

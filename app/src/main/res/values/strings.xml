@@ -259,4 +259,62 @@
     <string name="lock_unlock">Unlock</string>
     <string name="lock_screen_lock_removed">This phone no longer has a screen lock, so Orbi can’t check it’s you. Turn Orbi’s lock off to continue, or add a screen lock in the phone’s settings.</string>
     <string name="lock_turn_off_continue">Turn off lock and continue</string>
+
+    <!-- Day 4: recurring payments -->
+    <string name="recurring_title">Recurring payments</string>
+    <string name="settings_recurring_body">Rent, subscriptions, stipend</string>
+    <string name="recurring_add">Add recurring payment</string>
+    <string name="recurring_waiting">Waiting for you</string>
+    <string name="recurring_scheduled">Scheduled</string>
+    <string name="recurring_empty_title">No recurring payments yet</string>
+    <string name="recurring_empty_body">Add rent, your phone plan or a monthly stipend once, and Orbi will handle it every time.</string>
+    <string name="recurring_saved">Recurring payment saved</string>
+    <string name="recurring_due_added">Payment added</string>
+    <string name="recurring_due_failed">Couldn’t add it. Check that its wallet still exists, then edit the payment.</string>
+    <string name="freq_weekly">Weekly</string>
+    <string name="freq_monthly">Monthly</string>
+    <string name="freq_yearly">Yearly</string>
+    <string name="recurring_due_on">Due %1$s</string>
+    <string name="recurring_next">next %1$s</string>
+    <string name="recurring_ended">ended</string>
+    <string name="recurring_mode_auto">Adds itself</string>
+    <string name="recurring_mode_remind">Reminds you</string>
+    <string name="recurring_skip">Skip</string>
+    <string name="recurring_amount_this_time">Amount this time</string>
+    <string name="recurring_new">New recurring payment</string>
+    <string name="recurring_edit">Edit recurring payment</string>
+    <string name="recurring_name">Name</string>
+    <string name="recurring_name_hint">e.g. Dorm rent</string>
+    <string name="recurring_error_name">Give the payment a name.</string>
+    <string name="recurring_amount">Amount</string>
+    <string name="recurring_repeats">Repeats</string>
+    <string name="recurring_first_date">First payment</string>
+    <string name="recurring_end_date">Ends</string>
+    <string name="recurring_end_never">Never</string>
+    <string name="recurring_end_clear">Remove end date</string>
+    <string name="recurring_auto">Add automatically</string>
+    <string name="recurring_auto_on_help">Orbi adds it on the day and tells you.</string>
+    <string name="recurring_auto_off_help">Orbi reminds you on the day; you confirm the amount.</string>
+    <string name="recurring_error_save">Couldn’t save. Check the dates: a new schedule can’t start in the past.</string>
+    <string name="recurring_delete">Delete recurring payment</string>
+    <string name="recurring_delete_body">Future payments stop. Payments already added stay in your history.</string>
+    <string name="home_due_body">Recurring payments due. Tap to add or skip them.</string>
+    <string name="recurring_channel">Recurring payments</string>
+    <string name="recurring_channel_help">When a recurring payment is due or was added</string>
+    <string name="recurring_notif_added_line">%1$s: %2$s added</string>
+    <string name="recurring_notif_due_line">%1$s: %2$s is due</string>
+    <string name="recurring_notif_mixed">Recurring payments updated</string>
+    <string name="recurring_notif_public">Orbi: recurring payments</string>
+    <plurals name="recurring_due_count">
+        <item quantity="one">%1$d recurring payment due</item>
+        <item quantity="other">%1$d recurring payments due</item>
+    </plurals>
+    <plurals name="recurring_notif_added">
+        <item quantity="one">%1$d recurring payment added</item>
+        <item quantity="other">%1$d recurring payments added</item>
+    </plurals>
+    <plurals name="recurring_notif_due">
+        <item quantity="one">%1$d recurring payment is due</item>
+        <item quantity="other">%1$d recurring payments are due</item>
+    </plurals>
 </resources>

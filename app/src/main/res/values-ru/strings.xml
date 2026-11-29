@@ -247,4 +247,68 @@
     <string name="lock_unlock">Разблокировать</string>
     <string name="lock_screen_lock_removed">На этом телефоне больше нет блокировки экрана, поэтому Orbi не может проверить, что это вы. Выключите блокировку Orbi, чтобы продолжить, или включите блокировку экрана в настройках телефона.</string>
     <string name="lock_turn_off_continue">Выключить блокировку и продолжить</string>
+
+    <!-- Day 4: recurring payments -->
+    <string name="recurring_title">Регулярные платежи</string>
+    <string name="settings_recurring_body">Аренда, подписки, стипендия</string>
+    <string name="recurring_add">Добавить регулярный платёж</string>
+    <string name="recurring_waiting">Ждут подтверждения</string>
+    <string name="recurring_scheduled">Запланированные</string>
+    <string name="recurring_empty_title">Регулярных платежей пока нет</string>
+    <string name="recurring_empty_body">Добавьте аренду, тариф телефона или ежемесячную стипендию один раз, и Orbi будет учитывать их каждый раз.</string>
+    <string name="recurring_saved">Регулярный платёж сохранён</string>
+    <string name="recurring_due_added">Платёж добавлен</string>
+    <string name="recurring_due_failed">Не удалось добавить. Проверьте, что кошелёк ещё существует, и измените платёж.</string>
+    <string name="freq_weekly">Каждую неделю</string>
+    <string name="freq_monthly">Каждый месяц</string>
+    <string name="freq_yearly">Каждый год</string>
+    <string name="recurring_due_on">Срок: %1$s</string>
+    <string name="recurring_next">следующий %1$s</string>
+    <string name="recurring_ended">завершён</string>
+    <string name="recurring_mode_auto">Добавляется сам</string>
+    <string name="recurring_mode_remind">Напоминает</string>
+    <string name="recurring_skip">Пропустить</string>
+    <string name="recurring_amount_this_time">Сумма в этот раз</string>
+    <string name="recurring_new">Новый регулярный платёж</string>
+    <string name="recurring_edit">Изменить регулярный платёж</string>
+    <string name="recurring_name">Название</string>
+    <string name="recurring_name_hint">например, Аренда общежития</string>
+    <string name="recurring_error_name">Дайте платежу название.</string>
+    <string name="recurring_amount">Сумма</string>
+    <string name="recurring_repeats">Повторяется</string>
+    <string name="recurring_first_date">Первый платёж</string>
+    <string name="recurring_end_date">Заканчивается</string>
+    <string name="recurring_end_never">Никогда</string>
+    <string name="recurring_end_clear">Убрать дату окончания</string>
+    <string name="recurring_auto">Добавлять автоматически</string>
+    <string name="recurring_auto_on_help">Orbi добавит его в этот день и сообщит вам.</string>
+    <string name="recurring_auto_off_help">Orbi напомнит в этот день, сумму подтверждаете вы.</string>
+    <string name="recurring_error_save">Не удалось сохранить. Проверьте даты: новое расписание не может начинаться в прошлом.</string>
+    <string name="recurring_delete">Удалить регулярный платёж</string>
+    <string name="recurring_delete_body">Будущие платежи прекратятся. Уже добавленные останутся в истории.</string>
+    <string name="home_due_body">Пришёл срок регулярных платежей. Нажмите, чтобы добавить или пропустить.</string>
+    <string name="recurring_channel">Регулярные платежи</string>
+    <string name="recurring_channel_help">Когда наступает срок регулярного платежа или он добавлен</string>
+    <string name="recurring_notif_added_line">%1$s: %2$s добавлено</string>
+    <string name="recurring_notif_due_line">%1$s: %2$s, срок оплаты</string>
+    <string name="recurring_notif_mixed">Регулярные платежи обновлены</string>
+    <string name="recurring_notif_public">Orbi: регулярные платежи</string>
+    <plurals name="recurring_due_count">
+        <item quantity="one">%1$d регулярный платёж к оплате</item>
+        <item quantity="few">%1$d регулярных платежа к оплате</item>
+        <item quantity="many">%1$d регулярных платежей к оплате</item>
+        <item quantity="other">%1$d регулярного платежа к оплате</item>
+    </plurals>
+    <plurals name="recurring_notif_added">
+        <item quantity="one">Добавлен %1$d регулярный платёж</item>
+        <item quantity="few">Добавлено %1$d регулярных платежа</item>
+        <item quantity="many">Добавлено %1$d регулярных платежей</item>
+        <item quantity="other">Добавлено %1$d регулярного платежа</item>
+    </plurals>
+    <plurals name="recurring_notif_due">
+        <item quantity="one">%1$d регулярный платёж к оплате</item>
+        <item quantity="few">%1$d регулярных платежа к оплате</item>
+        <item quantity="many">%1$d регулярных платежей к оплате</item>
+        <item quantity="other">%1$d регулярного платежа к оплате</item>
+    </plurals>
 </resources>

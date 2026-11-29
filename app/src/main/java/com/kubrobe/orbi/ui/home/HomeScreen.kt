@@ -21,6 +21,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Autorenew
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Savings
@@ -81,10 +83,12 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenReview: () -> Unit,
     onOpenCapture: () -> Unit,
+    onOpenRecurring: () -> Unit,
     viewModel: HomeViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val pending by viewModel.pendingCount.collectAsStateWithLifecycle()
+    val due by viewModel.dueCount.collectAsStateWithLifecycle()
     val introDismissed by viewModel.captureIntroDismissed.collectAsStateWithLifecycle()
     val g = LocalGlass.current
     val context = LocalContext.current
@@ -112,6 +116,17 @@ fun HomeScreen(
         if (pending > 0) {
             item(key = "review") {
                 ReviewCard(pending, onClick = onOpenReview, modifier = Modifier.animateItem())
+            }
+        }
+        if (due > 0) {
+            item(key = "due") {
+                InboxCard(
+                    icon = Icons.Rounded.Autorenew,
+                    title = pluralStringResource(R.plurals.recurring_due_count, due, due),
+                    body = stringResource(R.string.home_due_body),
+                    onClick = onOpenRecurring,
+                    modifier = Modifier.animateItem(),
+                )
             }
         }
         if (!hasAccess && !introDismissed && state.loaded) {
@@ -335,15 +350,26 @@ private fun WalletMiniCard(item: WalletWithBalance, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ReviewCard(count: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun ReviewCard(count: Int, onClick: () -> Unit, modifier: Modifier = Modifier) =
+    InboxCard(
+        icon = Icons.Rounded.Inbox,
+        title = pluralStringResource(R.plurals.review_count, count, count),
+        body = stringResource(R.string.home_review_body),
+        onClick = onClick,
+        modifier = modifier,
+    )
+
+/** "Something is waiting for one tap" card: caught payments, due recurring payments. */
+@Composable
+private fun InboxCard(icon: ImageVector, title: String, body: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val g = LocalGlass.current
     GlassCard(modifier.fillMaxWidth(), onClick = onClick) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconBadge(Icons.Rounded.Inbox, g.accent)
+            IconBadge(icon, g.accent)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(pluralStringResource(R.plurals.review_count, count, count), style = MaterialTheme.typography.titleSmall, color = g.textPrimary)
-                Text(stringResource(R.string.home_review_body), style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
+                Text(title, style = MaterialTheme.typography.titleSmall, color = g.textPrimary)
+                Text(body, style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
             }
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = g.textSecondary)
         }

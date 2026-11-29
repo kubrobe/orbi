@@ -76,6 +76,7 @@ import androidx.navigation.NavBackStackEntry
 import com.kubrobe.orbi.ui.add.AddTransactionScreen
 import com.kubrobe.orbi.ui.capture.CaptureSetupScreen
 import com.kubrobe.orbi.ui.importer.ImportScreen
+import com.kubrobe.orbi.ui.recurring.RecurringScreen
 import com.kubrobe.orbi.ui.review.ReviewScreen
 import com.kubrobe.orbi.ui.add.AddTransactionViewModel
 import com.kubrobe.orbi.ui.history.HistoryScreen
@@ -100,6 +101,7 @@ sealed class Route(val route: String) {
     data object Review : Route("review")
     data object Capture : Route("capture")
     data object Import : Route("import")
+    data object Recurring : Route("recurring")
     data object Add : Route("add?${AddTransactionViewModel.ARG_TYPE}={${AddTransactionViewModel.ARG_TYPE}}") {
         fun create(type: TxType) = "add?${AddTransactionViewModel.ARG_TYPE}=${type.name}"
     }
@@ -154,7 +156,7 @@ fun OrbiAppUi(
     LaunchedEffect(launchAction) {
         when (launchAction) {
             LaunchAction.ADD_EXPENSE -> nav.navigate(Route.Add.create(TxType.EXPENSE)) { launchSingleTop = true }
-            LaunchAction.RECURRING -> Unit
+            LaunchAction.RECURRING -> nav.navigate(Route.Recurring.route) { launchSingleTop = true }
             null -> return@LaunchedEffect
         }
         onLaunchActionHandled()
@@ -177,6 +179,7 @@ fun OrbiAppUi(
                         onOpenSettings = { nav.navigateTopLevel(Route.Settings) },
                         onOpenReview = { nav.navigate(Route.Review.route) },
                         onOpenCapture = { nav.navigate(Route.Capture.route) },
+                        onOpenRecurring = { nav.navigate(Route.Recurring.route) },
                     )
                 }
                 composable(Route.History.route) { HistoryScreen(contentPadding) }
@@ -187,6 +190,7 @@ fun OrbiAppUi(
                         contentPadding = contentPadding,
                         onOpenCapture = { nav.navigate(Route.Capture.route) },
                         onOpenImport = { nav.navigate(Route.Import.route) },
+                        onOpenRecurring = { nav.navigate(Route.Recurring.route) },
                     )
                 }
                 // Detail screens slide in from the right (forward) and back out to the right.
@@ -199,6 +203,9 @@ fun OrbiAppUi(
                 }
                 composable(Route.Capture.route, enterTransition = forwardIn, popExitTransition = backOut) {
                     CaptureSetupScreen(detailPadding, onBack = { nav.popBackStack() })
+                }
+                composable(Route.Recurring.route, enterTransition = forwardIn, popExitTransition = backOut) {
+                    RecurringScreen(detailPadding, onBack = { nav.popBackStack() })
                 }
                 composable(Route.Import.route, enterTransition = forwardIn, popExitTransition = backOut) {
                     ImportScreen(

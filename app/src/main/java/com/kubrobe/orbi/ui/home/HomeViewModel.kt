@@ -12,6 +12,7 @@ import com.kubrobe.orbi.data.db.WalletWithBalance
 import com.kubrobe.orbi.data.prefs.AppSettings
 import com.kubrobe.orbi.data.prefs.SettingsStore
 import com.kubrobe.orbi.data.rates.RatesRepository
+import com.kubrobe.orbi.data.recurring.RecurringRepository
 import com.kubrobe.orbi.domain.BudgetMath
 import com.kubrobe.orbi.domain.BudgetSummary
 import com.kubrobe.orbi.domain.CurrencyCode
@@ -63,7 +64,12 @@ class HomeViewModel(
     private val rates: RatesRepository,
     captures: CaptureRepository,
     private val captureSettings: CaptureSettings,
+    recurring: RecurringRepository,
 ) : ViewModel() {
+
+    /** Recurring payments waiting for a tap ("Rent was due — add it?"). */
+    val dueCount: StateFlow<Int> =
+        recurring.dueCount.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     /** Caught payments waiting for one tap. */
     val pendingCount: StateFlow<Int> =

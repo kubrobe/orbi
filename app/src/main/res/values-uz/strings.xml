@@ -243,4 +243,62 @@
     <string name="lock_unlock">Qulfni ochish</string>
     <string name="lock_screen_lock_removed">Bu telefonda endi ekran qulfi yo‘q, shuning uchun Orbi siz ekanligingizni tekshira olmaydi. Davom etish uchun Orbi qulfini o‘chiring yoki telefon sozlamalarida ekran qulfini qo‘shing.</string>
     <string name="lock_turn_off_continue">Qulfni o‘chirib davom etish</string>
+
+    <!-- Day 4: recurring payments -->
+    <string name="recurring_title">Takroriy to‘lovlar</string>
+    <string name="settings_recurring_body">Ijara, obunalar, stipendiya</string>
+    <string name="recurring_add">Takroriy to‘lov qo‘shish</string>
+    <string name="recurring_waiting">Sizni kutmoqda</string>
+    <string name="recurring_scheduled">Rejadagilar</string>
+    <string name="recurring_empty_title">Hali takroriy to‘lovlar yo‘q</string>
+    <string name="recurring_empty_body">Ijara, telefon tarifi yoki oylik stipendiyani bir marta qo‘shing, Orbi har safar o‘zi eslab qoladi.</string>
+    <string name="recurring_saved">Takroriy to‘lov saqlandi</string>
+    <string name="recurring_due_added">To‘lov qo‘shildi</string>
+    <string name="recurring_due_failed">Qo‘shib bo‘lmadi. Hamyoni hali borligini tekshiring va to‘lovni tahrirlang.</string>
+    <string name="freq_weekly">Har hafta</string>
+    <string name="freq_monthly">Har oy</string>
+    <string name="freq_yearly">Har yil</string>
+    <string name="recurring_due_on">Muddati: %1$s</string>
+    <string name="recurring_next">keyingisi %1$s</string>
+    <string name="recurring_ended">tugagan</string>
+    <string name="recurring_mode_auto">O‘zi qo‘shiladi</string>
+    <string name="recurring_mode_remind">Eslatadi</string>
+    <string name="recurring_skip">O‘tkazib yuborish</string>
+    <string name="recurring_amount_this_time">Bu safargi summa</string>
+    <string name="recurring_new">Yangi takroriy to‘lov</string>
+    <string name="recurring_edit">Takroriy to‘lovni tahrirlash</string>
+    <string name="recurring_name">Nomi</string>
+    <string name="recurring_name_hint">masalan, Yotoqxona ijarasi</string>
+    <string name="recurring_error_name">To‘lovga nom bering.</string>
+    <string name="recurring_amount">Summa</string>
+    <string name="recurring_repeats">Takrorlanishi</string>
+    <string name="recurring_first_date">Birinchi to‘lov</string>
+    <string name="recurring_end_date">Tugashi</string>
+    <string name="recurring_end_never">Hech qachon</string>
+    <string name="recurring_end_clear">Tugash sanasini olib tashlash</string>
+    <string name="recurring_auto">Avtomatik qo‘shish</string>
+    <string name="recurring_auto_on_help">Orbi uni o‘sha kuni o‘zi qo‘shadi va sizga xabar beradi.</string>
+    <string name="recurring_auto_off_help">Orbi o‘sha kuni eslatadi, summani siz tasdiqlaysiz.</string>
+    <string name="recurring_error_save">Saqlab bo‘lmadi. Sanalarni tekshiring: yangi jadval o‘tgan kundan boshlana olmaydi.</string>
+    <string name="recurring_delete">Takroriy to‘lovni o‘chirish</string>
+    <string name="recurring_delete_body">Keyingi to‘lovlar to‘xtaydi. Qo‘shilgan to‘lovlar tarixda qoladi.</string>
+    <string name="home_due_body">Takroriy to‘lovlar muddati keldi. Qo‘shish yoki o‘tkazib yuborish uchun bosing.</string>
+    <string name="recurring_channel">Takroriy to‘lovlar</string>
+    <string name="recurring_channel_help">Takroriy to‘lov muddati kelganda yoki qo‘shilganda</string>
+    <string name="recurring_notif_added_line">%1$s: %2$s qo‘shildi</string>
+    <string name="recurring_notif_due_line">%1$s: %2$s muddati keldi</string>
+    <string name="recurring_notif_mixed">Takroriy to‘lovlar yangilandi</string>
+    <string name="recurring_notif_public">Orbi: takroriy to‘lovlar</string>
+    <plurals name="recurring_due_count">
+        <item quantity="one">%1$d ta takroriy to‘lov muddati keldi</item>
+        <item quantity="other">%1$d ta takroriy to‘lov muddati keldi</item>
+    </plurals>
+    <plurals name="recurring_notif_added">
+        <item quantity="one">%1$d ta takroriy to‘lov qo‘shildi</item>
+        <item quantity="other">%1$d ta takroriy to‘lov qo‘shildi</item>
+    </plurals>
+    <plurals name="recurring_notif_due">
+        <item quantity="one">%1$d ta takroriy to‘lov muddati keldi</item>
+        <item quantity="other">%1$d ta takroriy to‘lov muddati keldi</item>
+    </plurals>
 </resources>
