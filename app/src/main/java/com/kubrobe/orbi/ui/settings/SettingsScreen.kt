@@ -544,7 +544,6 @@ private fun LinkRow(icon: ImageVector, title: String, body: String, onClick: () 
 
 
 /** Daily "log your spending" nudge and the Sunday summary. Both ask for notification permission when switched on (Android 13+). */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 /**
  * Address and token of the user's own AI proxy (see /worker), and the privacy switch. The token is stored
  * on this phone only and shown hidden. Saving a blank address switches AI off.
@@ -600,6 +599,7 @@ private fun AiSection(
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun RemindersSection(
     reminderEnabled: Boolean,
