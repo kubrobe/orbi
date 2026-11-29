@@ -29,6 +29,8 @@ import com.kubrobe.orbi.domain.WeeklyInsights
 import com.kubrobe.orbi.domain.RateTable
 import com.kubrobe.orbi.domain.sumInto
 import com.kubrobe.orbi.ui.components.startMillis
+import com.kubrobe.orbi.domain.Streak
+import com.kubrobe.orbi.domain.StreakMath
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -90,6 +92,15 @@ class HomeViewModel(
         val inGoals = r.sumInto(s.mainCurrency, g.map { it.savedMinor.coerceAtLeast(0) to it.goal.currency })
         HomeGoals(loaded = true, items = g.map { it.toItem(today) }, savedMain = inGoals.total)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeGoals())
+
+    /** Days in a row with something logged. Looks back a year, which is far more than any streak shown. */
+    val streak: StateFlow<Streak> = repository.addedSince(LocalDate.now().minusDays(365).startMillis())
+        .map { times ->
+            val zone = java.time.ZoneId.systemDefault()
+            val days = times.map { java.time.Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }.toSet()
+            StreakMath.compute(days, LocalDate.now())
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Streak(0, 0, false))
 
     /** This week against last week (rolling 7 days), for the insight card. Null until there is something to compare. */
     val insights: StateFlow<WeeklyInsights?> = combine(

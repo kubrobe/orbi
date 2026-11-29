@@ -502,6 +502,9 @@
     <string name="voice_title">Скажите голосом (сумма и заметка)</string>
     <string name="voice_prompt">Скажите, например: «кофе 15 тысяч»</string>
     <string name="voice_missing">На этом телефоне нет распознавания речи. Введите сумму вручную.</string>
+    <string name="streak_title">Серия: %1$d дн. подряд</string>
+    <string name="streak_done">Сегодня записано. Загляните завтра, чтобы продолжить.</string>
+    <string name="streak_keep">Запишите что-нибудь сегодня, чтобы не прервать серию.</string>
     <string name="voice_listening">Слушаю… говорите</string>
     <string name="voice_denied">Нет доступа к микрофону. Разрешите его в настройках телефона.</string>
     <string name="voice_failed">Не удалось распознать (ошибка %1$d). Нажмите ещё раз или выберите другой язык.</string>

@@ -27,6 +27,9 @@ class OrbiRepository(private val db: OrbiDatabase) {
     fun recentTransactions(limit: Int): Flow<List<TransactionEntity>> =
         db.transactionDao().observeRecent(limit)
 
+    /** When each transaction was added (not its date), for the logging streak. */
+    fun addedSince(from: Long): Flow<List<Long>> = db.transactionDao().observeCreatedSince(from)
+
     fun expensesBetween(from: Long, to: Long): Flow<List<TransactionEntity>> =
         db.transactionDao().observeExpensesBetween(from, to)
 

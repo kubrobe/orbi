@@ -490,6 +490,9 @@
     <string name="voice_title">Ovozda ayting (summa va izoh)</string>
     <string name="voice_prompt">Ayting, masalan: “qahva 15 ming”</string>
     <string name="voice_missing">Bu telefonda ovozni aniqlash ilovasi yo‘q. Summani qo‘lda kiriting.</string>
+    <string name="streak_title">%1$d kunlik seriya</string>
+    <string name="streak_done">Bugun yozdingiz. Davom etish uchun ertaga qaytib keling.</string>
+    <string name="streak_keep">Seriyani davom ettirish uchun bugun biror narsa yozing.</string>
     <string name="voice_listening">Tinglayapman… gapiring</string>
     <string name="voice_denied">Mikrofonga ruxsat yo‘q. Gapirish uchun telefon sozlamalarida ruxsat bering.</string>
     <string name="voice_failed">Tushunib bo‘lmadi (xato %1$d). Qayta bosing yoki boshqa tilni tanlang.</string>
