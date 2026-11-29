@@ -28,6 +28,8 @@ import com.kubrobe.orbi.R
 class VoiceInput(
     val listening: Boolean,
     @StringRes val problem: Int?,
+    /** The speech engine's own error number, shown so a failure can be reported precisely. */
+    val errorCode: Int?,
     val start: (String) -> Unit,
 )
 
@@ -42,6 +44,7 @@ fun rememberVoiceInput(onHeard: (String) -> Unit): VoiceInput {
     val heardNow by rememberUpdatedState(onHeard)
     var listening by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<Int?>(null) }
+    var errorCode by remember { mutableStateOf<Int?>(null) }
     var pendingTag by remember { mutableStateOf<String?>(null) }
     var recognizer by remember { mutableStateOf<SpeechRecognizer?>(null) }
     val prompt = stringResource(R.string.voice_prompt)
@@ -73,7 +76,13 @@ fun rememberVoiceInput(onHeard: (String) -> Unit): VoiceInput {
                 listening = false
                 // Silence or an unclear phrase isn't a failure worth a message; the user just taps again.
                 if (error != SpeechRecognizer.ERROR_NO_MATCH && error != SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
-                    problem = if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) R.string.voice_denied else R.string.voice_failed
+                    errorCode = error
+                    problem = when (error) {
+                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> R.string.voice_denied
+                        // 12 and 13 (Android 12+): the speech engine has no model for this language.
+                        12, 13 -> R.string.voice_language
+                        else -> R.string.voice_failed
+                    }
                 }
             }
             override fun onResults(results: Bundle?) {
@@ -82,6 +91,7 @@ fun rememberVoiceInput(onHeard: (String) -> Unit): VoiceInput {
             }
         })
         problem = null
+        errorCode = null
         listening = true
         r.startListening(intentFor(tag).putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false))
     }
@@ -111,5 +121,5 @@ fun rememberVoiceInput(onHeard: (String) -> Unit): VoiceInput {
             }
         }
     }
-    return VoiceInput(listening, problem, start)
+    return VoiceInput(listening, problem, errorCode, start)
 }
