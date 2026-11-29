@@ -487,6 +487,13 @@
     <string name="receipt_use">Qo‘llash</string>
     <string name="receipt_ignore">E’tiborsiz</string>
     <string name="receipt_scan_failed">Chekni o‘qib bo‘lmadi. Summani o‘zingiz kiriting.</string>
+    <string name="voice_title">Ovozda ayting (summa va izoh)</string>
+    <string name="voice_prompt">Ayting, masalan: “qahva 15 ming”</string>
+    <string name="voice_missing">Bu telefonda ovozni aniqlash ilovasi yo‘q. Summani qo‘lda kiriting.</string>
+    <string name="voice_listening">Tinglayapman… gapiring</string>
+    <string name="voice_denied">Mikrofonga ruxsat yo‘q. Gapirish uchun telefon sozlamalarida ruxsat bering.</string>
+    <string name="voice_failed">Tushunib bo‘lmadi (xato %1$d). Qayta bosing yoki boshqa tilni tanlang.</string>
+    <string name="voice_language">Telefoningizdagi ovoz aniqlash bu tilni qo‘llamaydi. Boshqa tilni tanlang.</string>
     <string name="insight_more">%2$s bo‘yicha xarajatingiz o‘tgan haftadan %1$d%% ko‘p.</string>
     <string name="insight_less">%2$s bo‘yicha xarajatingiz o‘tgan haftadan %1$d%% kam.</string>
     <string name="weekly_total">So‘nggi 7 kunda sarflandi: %1$s</string>

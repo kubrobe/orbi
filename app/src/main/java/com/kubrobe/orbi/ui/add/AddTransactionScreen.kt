@@ -1,6 +1,7 @@
 package com.kubrobe.orbi.ui.add
 
 import androidx.compose.material.icons.rounded.DocumentScanner
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.foundation.layout.size
@@ -122,6 +123,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun AddTransactionScreen(
     onBack: () -> Unit,
@@ -141,6 +143,7 @@ fun AddTransactionScreen(
     val cameraLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.TakePicture(),
     ) { ok -> if (ok) cameraUri?.let(viewModel::attachReceipt) }
+    val voice = rememberVoiceInput(onHeard = viewModel::onVoice)
     val density = LocalDensity.current
 
     // The save moment: the amount shrinks and flies down into the wallet, the wallet pulses and its
@@ -296,6 +299,23 @@ fun AddTransactionScreen(
                 ),
                 modifier = Modifier.fillMaxWidth(),
             )
+
+            if (form.type != TxType.TOP_UP) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(R.string.voice_title), style = MaterialTheme.typography.labelLarge, color = g.textSecondary)
+                    androidx.compose.foundation.layout.FlowRow(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        GlassChip("O‘zbekcha", selected = false, onClick = { voice.start("uz-UZ") }, icon = Icons.Rounded.Mic)
+                        GlassChip("Русский", selected = false, onClick = { voice.start("ru-RU") }, icon = Icons.Rounded.Mic)
+                        GlassChip("English", selected = false, onClick = { voice.start("en-US") }, icon = Icons.Rounded.Mic)
+                    }
+                    if (voice.listening) Text(stringResource(R.string.voice_listening), style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
+                    voice.problem?.let { Text(stringResource(it, voice.errorCode ?: 0), style = MaterialTheme.typography.bodySmall, color = g.expense) }
+                }
+            }
 
             if (form.type == TxType.EXPENSE) {
                 ReceiptAttach(

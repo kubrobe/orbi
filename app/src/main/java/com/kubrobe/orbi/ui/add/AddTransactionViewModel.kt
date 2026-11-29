@@ -179,6 +179,20 @@ class AddTransactionViewModel(
         }
     }
 
+    /** Fills the amount and note from what the user said. The result is visible on screen and edited like typed text. */
+    fun onVoice(text: String) {
+        val currency = uiState.value.currency
+        val entry = com.kubrobe.orbi.domain.VoiceParser.parse(text, currency)
+        if (entry.amountMinor == null && entry.note == null) return
+        form.update { f ->
+            f.copy(
+                amountText = entry.amountMinor?.let { com.kubrobe.orbi.ui.components.plainAmount(it, currency) } ?: f.amountText,
+                note = entry.note ?: f.note,
+                error = null,
+            )
+        }
+    }
+
     fun dismissScan() = form.update { it.copy(scanResult = null, scanFailed = false) }
 
     fun removeReceipt() {

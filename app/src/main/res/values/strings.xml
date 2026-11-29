@@ -503,6 +503,13 @@
     <string name="receipt_use">Use</string>
     <string name="receipt_ignore">Ignore</string>
     <string name="receipt_scan_failed">Could not read this receipt. Enter the amount yourself.</string>
+    <string name="voice_title">Speak it (amount and note)</string>
+    <string name="voice_prompt">Say it, e.g. “coffee 15 thousand”</string>
+    <string name="voice_missing">This phone has no speech recognition app. Type the amount instead.</string>
+    <string name="voice_listening">Listening… speak now</string>
+    <string name="voice_denied">Microphone access is off. Allow it in the phone settings to speak.</string>
+    <string name="voice_failed">Could not understand that (error %1$d). Tap again, or try another language.</string>
+    <string name="voice_language">This phone’s speech engine does not support that language. Try another one.</string>
     <string name="insight_more">You spent %1$d%% more on %2$s than the week before.</string>
     <string name="insight_less">You spent %1$d%% less on %2$s than the week before.</string>
     <string name="weekly_total">Spent in the last 7 days: %1$s</string>
