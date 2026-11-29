@@ -117,6 +117,9 @@ fun HomeScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { hasAccess = CaptureAccess.hasNotificationAccess(context) }
     LaunchedEffect(Unit) { viewModel.refreshRates() }
 
+    // insightText reads string resources, so it must be resolved here and not inside the lazy list scope.
+    val insightLine = insights?.let { insightText(it, state.categoriesById) }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = contentPadding,
@@ -134,11 +137,8 @@ fun HomeScreen(
                 SetBudgetCard(onSetBudget = onOpenSettings, modifier = Modifier.enterAnimation(2))
             }
         }
-        insights?.let { weekly ->
-            val text = insightText(weekly, state.categoriesById)
-            if (text != null) {
-                item(key = "insight") { InsightCard(text.first, text.second, Modifier.animateItem()) }
-            }
+        insightLine?.let { text ->
+            item(key = "insight") { InsightCard(text.first, text.second, Modifier.animateItem()) }
         }
         if (pending > 0) {
             item(key = "review") {
