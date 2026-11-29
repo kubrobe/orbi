@@ -1,11 +1,12 @@
 // Orbi AI proxy (Cloudflare Worker).
 // Also keeps one encrypted Orbi backup file in R2 (the file is already password-encrypted by the app).
-// The Anthropic key lives only here, as a Worker secret. The app proves itself with a shared token and can
+// The Gemini API key (free tier) lives only here, as a Worker secret. The app proves itself with a shared token and can
 // only ask two fixed questions (categorize a payment, answer a spending question); it cannot send its own prompt.
 
 const MAX_BODY_BYTES = 16 * 1024;
 const MAX_CATEGORIES = 40;
-const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
+const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
+const DEFAULT_MODEL = "gemini-2.5-flash-lite";
 
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -50,24 +51,21 @@ export function buildChatPrompt(question, context) {
 }
 
 async function askModel(env, prompt, fetchImpl) {
-  const res = await fetchImpl(ANTHROPIC_URL, {
+  const model = encodeURIComponent(env.MODEL || DEFAULT_MODEL);
+  const res = await fetchImpl(`${GEMINI_BASE}/${model}:generateContent`, {
     method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-api-key": env.ANTHROPIC_API_KEY,
-      "anthropic-version": "2023-06-01",
-    },
+    headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
     body: JSON.stringify({
-      model: env.MODEL || "claude-haiku-5-5",
-      max_tokens: prompt.maxTokens,
-      system: prompt.system,
-      messages: [{ role: "user", content: prompt.user }],
+      systemInstruction: { parts: [{ text: prompt.system }] },
+      contents: [{ role: "user", parts: [{ text: prompt.user }] }],
+      generationConfig: { maxOutputTokens: prompt.maxTokens, temperature: 0.2 },
     }),
   });
   if (!res.ok) throw new Error(`upstream ${res.status}`);
   const data = await res.json();
-  const text = (data.content || []).find((p) => p.type === "text")?.text;
-  if (typeof text !== "string") throw new Error("empty answer");
+  const parts = data.candidates?.[0]?.content?.parts;
+  const text = Array.isArray(parts) ? parts.map((p) => p.text ?? "").join("") : "";
+  if (!text.trim()) throw new Error("empty answer");
   return text.trim();
 }
 
@@ -76,10 +74,43 @@ const BACKUP_KEY = "backup.orbi";
 const MAX_BACKUP_BYTES = 25 * 1024 * 1024;
 const BACKUP_MAGIC = "ORBI1"; // every Orbi backup file starts with this; nothing else is stored
 
+/** Backup storage: Cloudflare KV (free, no card) or R2. KV is used when both exist. */
+function backupStore(env) {
+  if (env.BACKUP_KV) {
+    const kv = env.BACKUP_KV;
+    return {
+      async info() {
+        const { value, metadata } = await kv.getWithMetadata(BACKUP_KEY, "arrayBuffer");
+        return value ? { size: value.byteLength, uploaded: new Date(metadata?.uploaded ?? 0) } : null;
+      },
+      async get() {
+        const value = await kv.get(BACKUP_KEY, "arrayBuffer");
+        return value ? { body: value } : null;
+      },
+      async put(data) {
+        await kv.put(BACKUP_KEY, data, { metadata: { uploaded: new Date().toISOString() } });
+      },
+    };
+  }
+  if (env.BACKUP) {
+    const r2 = env.BACKUP;
+    return {
+      async info() {
+        const head = await r2.head(BACKUP_KEY);
+        return head ? { size: head.size, uploaded: head.uploaded } : null;
+      },
+      get: () => r2.get(BACKUP_KEY),
+      put: (data) => r2.put(BACKUP_KEY, data),
+    };
+  }
+  return null;
+}
+
 async function handleBackup(request, env, path) {
-  if (!env.BACKUP) return json({ error: "not_configured" }, 503);
+  const store = backupStore(env);
+  if (!store) return json({ error: "not_configured" }, 503);
   if (path === "/v1/backup/info") {
-    const head = await env.BACKUP.head(BACKUP_KEY);
+    const head = await store.info();
     return json(head ? { exists: true, size: head.size, uploaded: head.uploaded.toISOString() } : { exists: false });
   }
   if (request.method === "PUT") {
@@ -89,10 +120,10 @@ async function handleBackup(request, env, path) {
     if (data.byteLength > MAX_BACKUP_BYTES) return json({ error: "too_large" }, 413);
     const head = new TextDecoder().decode(data.slice(0, BACKUP_MAGIC.length));
     if (data.byteLength < 64 || head !== BACKUP_MAGIC) return json({ error: "not_a_backup" }, 400);
-    await env.BACKUP.put(BACKUP_KEY, data);
+    await store.put(data);
     return json({ ok: true, size: data.byteLength });
   }
-  const object = await env.BACKUP.get(BACKUP_KEY);
+  const object = await store.get();
   if (!object) return json({ error: "none" }, 404);
   return new Response(object.body, {
     headers: { "content-type": "application/octet-stream", "cache-control": "no-store" },
@@ -107,7 +138,7 @@ export async function handle(request, env, fetchImpl = fetch) {
   const allowed = isAi ? ["POST"] : path === "/v1/backup" ? ["PUT", "GET"] : ["GET"];
   if (!allowed.includes(request.method)) return json({ error: "method" }, 405);
 
-  if (!env.ORBI_TOKEN || (isAi && !env.ANTHROPIC_API_KEY)) return json({ error: "not_configured" }, 503);
+  if (!env.ORBI_TOKEN || (isAi && !env.GEMINI_API_KEY)) return json({ error: "not_configured" }, 503);
   const auth = request.headers.get("authorization") || "";
   if (!auth.startsWith("Bearer ") || !safeEqual(auth.slice(7), env.ORBI_TOKEN)) return json({ error: "unauthorized" }, 401);
 

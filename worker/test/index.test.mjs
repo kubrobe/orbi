@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { handle, safeEqual, buildCategorizePrompt } from "../src/index.js";
 
-const env = { ORBI_TOKEN: "t".repeat(32), ANTHROPIC_API_KEY: "test-key", MODEL: "test-model" };
+const env = { ORBI_TOKEN: "t".repeat(32), GEMINI_API_KEY: "test-key", MODEL: "test-model" };
 const req = (path, body, token = env.ORBI_TOKEN, method = "POST") =>
   new Request(`https://w.example${path}`, {
     method,
@@ -10,7 +10,7 @@ const req = (path, body, token = env.ORBI_TOKEN, method = "POST") =>
     body: method === "POST" ? (typeof body === "string" ? body : JSON.stringify(body)) : undefined,
   });
 const upstream = (text, status = 200) => async () =>
-  new Response(JSON.stringify({ content: [{ type: "text", text }] }), { status });
+  new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }), { status });
 
 test("safeEqual", () => {
   assert.equal(safeEqual("abc", "abc"), true);
@@ -49,15 +49,15 @@ test("chat returns the answer and sends the fixed prompt to the configured model
   let sent;
   const spy = async (url, init) => {
     sent = { url, headers: init.headers, body: JSON.parse(init.body) };
-    return new Response(JSON.stringify({ content: [{ type: "text", text: "You spent most on Food." }] }));
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "You spent most on Food." }] } }] }));
   };
   const res = await handle(req("/v1/chat", { question: "Where did money go?", context: "Food: 100" }), env, spy);
   assert.deepEqual(await res.json(), { answer: "You spent most on Food." });
-  assert.equal(sent.url, "https://api.anthropic.com/v1/messages");
-  assert.equal(sent.headers["x-api-key"], "test-key");
-  assert.equal(sent.body.model, "test-model");
-  assert.ok(sent.body.max_tokens <= 400);
-  assert.match(sent.body.messages[0].content, /Food: 100/);
+  assert.equal(sent.url, "https://generativelanguage.googleapis.com/v1beta/models/test-model:generateContent");
+  assert.equal(sent.headers["x-goog-api-key"], "test-key");
+  assert.ok(sent.body.generationConfig.maxOutputTokens <= 400);
+  assert.match(sent.body.contents[0].parts[0].text, /Food: 100/);
+  assert.ok(sent.body.systemInstruction.parts[0].text.length > 0);
 });
 
 test("upstream failure becomes 502 without leaking details", async () => {
@@ -122,7 +122,30 @@ test("backup: oversize upload is refused", async () => {
   assert.equal((await handle(r, e)).status, 413);
 });
 
-test("backup works without an Anthropic key (backup only setup)", async () => {
+test("backup works without a Gemini key (backup only setup)", async () => {
   const e = { ORBI_TOKEN: env.ORBI_TOKEN, BACKUP: fakeBucket() };
   assert.equal((await handle(put(backupFile()), e)).status, 200);
+});
+
+const fakeKv = () => {
+  const store = new Map();
+  return {
+    store,
+    async put(key, data, opts) { store.set(key, { data, metadata: opts?.metadata }); },
+    async get(key) { return store.get(key)?.data ?? null; },
+    async getWithMetadata(key) { const o = store.get(key); return { value: o?.data ?? null, metadata: o?.metadata ?? null }; },
+  };
+};
+
+test("backup works on Workers KV (free, no card)", async () => {
+  const e = { ORBI_TOKEN: env.ORBI_TOKEN, BACKUP_KV: fakeKv() };
+  assert.deepEqual(await (await handle(get("/v1/backup/info"), e)).json(), { exists: false });
+  assert.equal((await handle(get("/v1/backup"), e)).status, 404);
+  const file = backupFile();
+  assert.equal((await handle(put(file), e)).status, 200);
+  const info = await (await handle(get("/v1/backup/info"), e)).json();
+  assert.equal(info.exists, true);
+  assert.equal(info.size, 200);
+  const back = new Uint8Array(await (await handle(get("/v1/backup"), e)).arrayBuffer());
+  assert.deepEqual(back, file);
 });
