@@ -505,6 +505,9 @@
     <string name="streak_title">Серия: %1$d дн. подряд</string>
     <string name="streak_done">Сегодня записано. Загляните завтра, чтобы продолжить.</string>
     <string name="streak_keep">Запишите что-нибудь сегодня, чтобы не прервать серию.</string>
+    <string name="voice_listening">Слушаю… говорите</string>
+    <string name="voice_denied">Нет доступа к микрофону. Разрешите его в настройках телефона.</string>
+    <string name="voice_failed">Не удалось распознать. Проверьте интернет и повторите.</string>
     <string name="insight_more">На %2$s вы потратили на %1$d%% больше, чем неделей раньше.</string>
     <string name="insight_less">На %2$s вы потратили на %1$d%% меньше, чем неделей раньше.</string>
     <string name="weekly_total">Потрачено за 7 дней: %1$s</string>

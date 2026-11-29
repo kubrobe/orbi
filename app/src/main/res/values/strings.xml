@@ -509,6 +509,9 @@
     <string name="streak_title">%1$d-day streak</string>
     <string name="streak_done">Logged today. Come back tomorrow to keep it going.</string>
     <string name="streak_keep">Log something today to keep it going.</string>
+    <string name="voice_listening">Listening… speak now</string>
+    <string name="voice_denied">Microphone access is off. Allow it in the phone settings to speak.</string>
+    <string name="voice_failed">Could not hear that. Check the connection and try again.</string>
     <string name="insight_more">You spent %1$d%% more on %2$s than the week before.</string>
     <string name="insight_less">You spent %1$d%% less on %2$s than the week before.</string>
     <string name="weekly_total">Spent in the last 7 days: %1$s</string>
