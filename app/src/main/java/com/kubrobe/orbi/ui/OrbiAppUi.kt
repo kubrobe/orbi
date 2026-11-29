@@ -1,5 +1,9 @@
 package com.kubrobe.orbi.ui
 
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -206,8 +210,9 @@ fun OrbiAppUi(
             NavHost(
                 navController = nav,
                 startDestination = Route.Home.route,
-                enterTransition = { fadeIn(tween(220)) },
-                exitTransition = { fadeOut(tween(150)) },
+                // Tabs: the new screen fades in while growing slightly from 96%.
+                enterTransition = { fadeIn(tween(260)) + scaleIn(tween(260, easing = FastOutSlowInEasing), initialScale = 0.96f) },
+                exitTransition = { fadeOut(tween(160)) },
             ) {
                 composable(Route.Home.route) {
                     HomeScreen(
@@ -266,11 +271,19 @@ fun OrbiAppUi(
                         type = NavType.StringType
                         defaultValue = TxType.EXPENSE.name
                     }),
-                    // The add sheet rises from below (deeper level) and drops back down on exit.
-                    enterTransition = { slideInVertically(tween(320)) { it / 3 } + fadeIn(tween(240)) },
-                    exitTransition = { slideOutVertically(tween(200)) { it / 3 } + fadeOut(tween(160)) },
+                    // The add screen grows out of the + button (bottom centre) and shrinks back into it.
+                    enterTransition = {
+                        fadeIn(tween(220)) +
+                            scaleIn(spring(dampingRatio = 0.8f, stiffness = 380f), initialScale = 0.82f, transformOrigin = TransformOrigin(0.5f, 0.97f)) +
+                            slideInVertically(tween(320)) { it / 8 }
+                    },
+                    exitTransition = { fadeOut(tween(160)) },
                     popEnterTransition = { fadeIn(tween(220)) },
-                    popExitTransition = { slideOutVertically(tween(200)) { it / 3 } + fadeOut(tween(160)) },
+                    popExitTransition = {
+                        fadeOut(tween(170)) +
+                            scaleOut(tween(200), targetScale = 0.86f, transformOrigin = TransformOrigin(0.5f, 0.97f)) +
+                            slideOutVertically(tween(200)) { it / 8 }
+                    },
                 ) {
                     AddTransactionScreen(
                         onBack = { nav.popBackStack() },
