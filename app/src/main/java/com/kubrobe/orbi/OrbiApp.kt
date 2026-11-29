@@ -9,6 +9,7 @@ import com.kubrobe.orbi.data.capture.CaptureRepository
 import com.kubrobe.orbi.data.capture.CaptureSettings
 import com.kubrobe.orbi.data.db.OrbiDatabase
 import com.kubrobe.orbi.data.goals.GoalRepository
+import com.kubrobe.orbi.data.receipts.ReceiptScanner
 import com.kubrobe.orbi.data.receipts.ReceiptStore
 import com.kubrobe.orbi.data.planning.BudgetWatcher
 import com.kubrobe.orbi.data.planning.CategoryBudgetRepository
@@ -47,6 +48,7 @@ class AppContainer(app: Application) {
     val recurringRepository: RecurringRepository by lazy { RecurringRepository(database, repository) }
     val goalRepository: GoalRepository by lazy { GoalRepository(database) }
     val receiptStore: ReceiptStore by lazy { ReceiptStore(app) }
+    val receiptScanner: ReceiptScanner by lazy { ReceiptScanner() }
     val categoryBudgetRepository: CategoryBudgetRepository by lazy { CategoryBudgetRepository(database) }
     val transferRepository: TransferRepository by lazy { TransferRepository(database) }
     val debtRepository: DebtRepository by lazy { DebtRepository(database) }

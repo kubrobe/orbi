@@ -1,5 +1,6 @@
 package com.kubrobe.orbi.ui.add
 
+import androidx.compose.material.icons.rounded.DocumentScanner
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.foundation.layout.size
@@ -301,6 +302,14 @@ fun AddTransactionScreen(
                     receiptName = form.receiptName,
                     busy = form.receiptBusy,
                     failed = form.receiptFailed,
+                    scanBusy = form.scanBusy,
+                    scanFailed = form.scanFailed,
+                    scanTotal = form.scanResult?.totalMinor?.let { com.kubrobe.orbi.ui.components.money(it, state.currency) },
+                    scanMerchant = form.scanResult?.merchant,
+                    scanFound = form.scanResult != null,
+                    onScan = viewModel::scanReceipt,
+                    onAcceptScan = viewModel::acceptScan,
+                    onDismissScan = viewModel::dismissScan,
                     load = viewModel::loadReceipt,
                     onCamera = {
                         val target = viewModel.cameraTarget()
@@ -585,6 +594,14 @@ private fun ReceiptAttach(
     receiptName: String?,
     busy: Boolean,
     failed: Boolean,
+    scanBusy: Boolean,
+    scanFailed: Boolean,
+    scanTotal: String?,
+    scanMerchant: String?,
+    scanFound: Boolean,
+    onScan: () -> Unit,
+    onAcceptScan: () -> Unit,
+    onDismissScan: () -> Unit,
     load: suspend (String) -> android.graphics.Bitmap?,
     onCamera: () -> Unit,
     onGallery: () -> Unit,
@@ -604,6 +621,23 @@ private fun ReceiptAttach(
                 GlassChip(stringResource(R.string.receipt_gallery), selected = false, onClick = onGallery, icon = Icons.Rounded.Image)
             }
         }
+        if (receiptName != null && !scanFound) {
+            GlassChip(
+                stringResource(if (scanBusy) R.string.receipt_scanning else R.string.receipt_scan),
+                selected = false,
+                onClick = { if (!scanBusy) onScan() },
+                icon = Icons.Rounded.DocumentScanner,
+            )
+        }
+        if (scanFound) {
+            val found = listOfNotNull(scanTotal, scanMerchant).joinToString(" · ")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.receipt_found, found), style = MaterialTheme.typography.bodyMedium, color = g.textPrimary, modifier = Modifier.weight(1f))
+                TextButton(onClick = onAcceptScan) { Text(stringResource(R.string.receipt_use)) }
+                TextButton(onClick = onDismissScan) { Text(stringResource(R.string.receipt_ignore), color = g.textSecondary) }
+            }
+        }
+        if (scanFailed) Text(stringResource(R.string.receipt_scan_failed), style = MaterialTheme.typography.bodySmall, color = g.expense)
         if (busy) Text(stringResource(R.string.receipt_saving), style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
         if (failed) Text(stringResource(R.string.receipt_failed), style = MaterialTheme.typography.bodySmall, color = g.expense)
     }
