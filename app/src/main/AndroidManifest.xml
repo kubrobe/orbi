@@ -3,8 +3,19 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!-- INTERNET: official exchange rates from cbu.uz (HTTPS only).
-         Later days add: RECEIVE_SMS / notification listener (auto-capture), USE_BIOMETRIC, CAMERA, RECORD_AUDIO. -->
+         Auto-capture uses Notification access (granted by the user in system settings), NOT SMS.
+         Later days add: USE_BIOMETRIC, CAMERA, RECORD_AUDIO. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Lets Orbi ask once to be excluded from battery optimization, so capture keeps working. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <!-- Android 11+: lets the app picker list launchable apps (to choose Payme, ATTO, ...). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
 
     <application
         android:name=".OrbiApp"
@@ -29,6 +40,17 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Reads payment notifications from the apps the user picks. Only the system can bind it. -->
+        <service
+            android:name=".capture.CaptureService"
+            android:exported="true"
+            android:label="@string/capture_service_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
 
         <!-- Lets AppCompat remember the in-app language choice on Android 12 and below. -->
         <service

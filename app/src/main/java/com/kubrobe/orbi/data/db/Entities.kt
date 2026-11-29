@@ -1,22 +1,27 @@
 package com.kubrobe.orbi.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.kubrobe.orbi.domain.CaptureDirection
 import com.kubrobe.orbi.domain.CurrencyCode
 
 enum class WalletType { CASH, CARD, EWALLET }
 
 enum class TxType { EXPENSE, TOP_UP }
 
-/** Where a transaction came from. SMS/NOTIFICATION/RECEIPT/VOICE/RECURRING arrive on later days. */
-enum class TxSource { MANUAL, SMS, NOTIFICATION, RECEIPT, VOICE, RECURRING }
+/** Where a transaction came from. */
+enum class TxSource { MANUAL, SMS, NOTIFICATION, IMPORT, RECEIPT, VOICE, RECURRING }
 
 /**
  * A wallet. Seeded wallets have a [seedKey] (name is localized in the UI);
  * user-created or renamed wallets use [customName].
+ *
+ * [initialBalanceMinor] is what the wallet held at [initialBalanceAt]. Only transactions at or
+ * after that moment change the balance, so importing older history never double-counts.
  */
 @Entity(tableName = "wallets")
 data class WalletEntity(
@@ -26,6 +31,7 @@ data class WalletEntity(
     val type: WalletType,
     val currency: CurrencyCode,
     val initialBalanceMinor: Long = 0,
+    @ColumnInfo(defaultValue = "0") val initialBalanceAt: Long = 0,
     val colorIndex: Int = 0,
     val sortOrder: Int = 0,
     val archived: Boolean = false,
@@ -88,4 +94,43 @@ data class TransactionEntity(
 data class WalletWithBalance(
     @Embedded val wallet: WalletEntity,
     val balanceMinor: Long,
+)
+
+enum class CaptureStatus { PENDING, ADDED, AUTO_ADDED, DISMISSED }
+
+/**
+ * A payment caught from a notification, waiting for review (or already handled).
+ * Verification-code messages never become captures. [text] is a short excerpt for the review card.
+ */
+@Entity(
+    tableName = "captures",
+    indices = [Index(value = ["ref"], unique = true), Index("status"), Index("occurredAt")],
+)
+data class CaptureEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val ref: String,
+    val sourcePackage: String,
+    val sourceName: String,
+    val merchant: String?,
+    val text: String,
+    val amountMinor: Long,
+    val currency: CurrencyCode,
+    val direction: CaptureDirection,
+    val occurredAt: Long,
+    val status: CaptureStatus = CaptureStatus.PENDING,
+    val transactionId: Long? = null,
+)
+
+/**
+ * What Orbi has learned: for a merchant ("korzinka go"), an app ("app:uz.dida.payme") or a keyword
+ * ("kw:atto"), which category / wallet / direction to use, and whether to add automatically.
+ */
+@Entity(tableName = "capture_rules", indices = [Index(value = ["matchKey"], unique = true)])
+data class CaptureRuleEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val matchKey: String,
+    val categoryId: Long?,
+    val walletId: Long?,
+    val direction: CaptureDirection?,
+    val autoAdd: Boolean,
 )

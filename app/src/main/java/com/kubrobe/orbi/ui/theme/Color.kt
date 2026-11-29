@@ -94,6 +94,7 @@ val AccentPalette = listOf(
     Color(0xFFF87171), // red
     Color(0xFFE879F9), // fuchsia
     Color(0xFF94A3B8), // slate
+    Color(0xFF2DD4BF), // teal (transfers)
 )
 
 fun accentFor(index: Int): Color = AccentPalette[((index % AccentPalette.size) + AccentPalette.size) % AccentPalette.size]

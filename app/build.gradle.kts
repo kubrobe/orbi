@@ -13,8 +13,8 @@ android {
         applicationId = "com.kubrobe.orbi"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0-day2"
+        versionCode = 3
+        versionName = "0.3.0-day3"
         vectorDrawables { useSupportLibrary = true }
         // Only ship the languages Orbi supports (English, Uzbek Latin, Russian).
         resourceConfigurations += listOf("en", "uz", "ru")
@@ -72,6 +72,9 @@ dependencies {
 
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)
+
+    // Reads Payme statement PDFs on the phone (Apache License 2.0).
+    implementation(libs.pdfbox.android)
 
     testImplementation(libs.junit)
 }

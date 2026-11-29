@@ -18,8 +18,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,6 +41,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kubrobe.orbi.R
 import com.kubrobe.orbi.data.db.CategoryEntity
+import com.kubrobe.orbi.data.db.TxSource
 import com.kubrobe.orbi.data.db.TransactionEntity
 import com.kubrobe.orbi.data.db.TxType
 import com.kubrobe.orbi.data.db.WalletEntity
@@ -144,8 +147,13 @@ fun TransactionRow(
                     color = if (isExpense) g.textPrimary else g.income,
                     maxLines = 1,
                 )
+                val tag = when (tx.source) {
+                    TxSource.NOTIFICATION -> stringResource(R.string.tag_auto)
+                    TxSource.IMPORT -> stringResource(R.string.tag_imported)
+                    else -> null
+                }
                 Text(
-                    timeLabel(tx.occurredAt),
+                    if (tag != null) "$tag · ${timeLabel(tx.occurredAt)}" else timeLabel(tx.occurredAt),
                     style = MaterialTheme.typography.labelSmall.tabular(),
                     color = g.textSecondary,
                 )
@@ -223,5 +231,17 @@ fun ScreenTitle(title: String, modifier: Modifier = Modifier, trailing: (@Compos
             modifier = Modifier.weight(1f),
         )
         trailing?.invoke()
+    }
+}
+
+/** Title bar for screens opened on top of the main tabs (back arrow + title). */
+@Composable
+fun BackTopBar(title: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    val g = LocalGlass.current
+    Row(modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back), tint = g.textPrimary)
+        }
+        Text(title, style = MaterialTheme.typography.titleLarge, color = g.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

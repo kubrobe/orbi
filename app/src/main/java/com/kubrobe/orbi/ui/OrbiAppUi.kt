@@ -67,7 +67,14 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.kubrobe.orbi.R
 import com.kubrobe.orbi.data.db.TxType
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.navigation.NavBackStackEntry
 import com.kubrobe.orbi.ui.add.AddTransactionScreen
+import com.kubrobe.orbi.ui.capture.CaptureSetupScreen
+import com.kubrobe.orbi.ui.importer.ImportScreen
+import com.kubrobe.orbi.ui.review.ReviewScreen
 import com.kubrobe.orbi.ui.add.AddTransactionViewModel
 import com.kubrobe.orbi.ui.history.HistoryScreen
 import com.kubrobe.orbi.ui.home.HomeScreen
@@ -88,6 +95,9 @@ sealed class Route(val route: String) {
     data object Stats : Route("stats")
     data object Wallets : Route("wallets")
     data object Settings : Route("settings")
+    data object Review : Route("review")
+    data object Capture : Route("capture")
+    data object Import : Route("import")
     data object Add : Route("add?${AddTransactionViewModel.ARG_TYPE}={${AddTransactionViewModel.ARG_TYPE}}") {
         fun create(type: TxType) = "add?${AddTransactionViewModel.ARG_TYPE}=${type.name}"
     }
@@ -126,6 +136,14 @@ fun OrbiAppUi() {
         top = status.calculateTopPadding() + 8.dp,
         bottom = navBar.calculateBottomPadding() + BOTTOM_BAR_SPACE.dp,
     )
+    // Screens without the bottom bar only need room for the system navigation bar.
+    val detailPadding = PaddingValues(
+        start = 20.dp,
+        end = 20.dp,
+        top = status.calculateTopPadding() + 4.dp,
+        bottom = navBar.calculateBottomPadding() + 24.dp,
+    )
+    val importedMessage = stringResource(R.string.import_done)
 
     CompositionLocalProvider(LocalSnackbarHost provides snackbar) {
         OrbiBackground {
@@ -142,12 +160,41 @@ fun OrbiAppUi() {
                         onOpenWallets = { nav.navigateTopLevel(Route.Wallets) },
                         onOpenHistory = { nav.navigateTopLevel(Route.History) },
                         onOpenSettings = { nav.navigateTopLevel(Route.Settings) },
+                        onOpenReview = { nav.navigate(Route.Review.route) },
+                        onOpenCapture = { nav.navigate(Route.Capture.route) },
                     )
                 }
                 composable(Route.History.route) { HistoryScreen(contentPadding) }
                 composable(Route.Stats.route) { StatsScreen(contentPadding) }
                 composable(Route.Wallets.route) { WalletsScreen(contentPadding) }
-                composable(Route.Settings.route) { SettingsScreen(contentPadding) }
+                composable(Route.Settings.route) {
+                    SettingsScreen(
+                        contentPadding = contentPadding,
+                        onOpenCapture = { nav.navigate(Route.Capture.route) },
+                        onOpenImport = { nav.navigate(Route.Import.route) },
+                    )
+                }
+                // Detail screens slide in from the right (forward) and back out to the right.
+                val forwardIn: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition =
+                    { slideInHorizontally(tween(280)) { it / 4 } + fadeIn(tween(220)) }
+                val backOut: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition =
+                    { slideOutHorizontally(tween(200)) { it / 4 } + fadeOut(tween(160)) }
+                composable(Route.Review.route, enterTransition = forwardIn, popExitTransition = backOut) {
+                    ReviewScreen(detailPadding, onBack = { nav.popBackStack() })
+                }
+                composable(Route.Capture.route, enterTransition = forwardIn, popExitTransition = backOut) {
+                    CaptureSetupScreen(detailPadding, onBack = { nav.popBackStack() })
+                }
+                composable(Route.Import.route, enterTransition = forwardIn, popExitTransition = backOut) {
+                    ImportScreen(
+                        contentPadding = detailPadding,
+                        onBack = { nav.popBackStack() },
+                        onImported = { count ->
+                            nav.popBackStack()
+                            scope.launch { snackbar.showSnackbar(importedMessage.format(count)) }
+                        },
+                    )
+                }
                 composable(
                     route = Route.Add.route,
                     arguments = listOf(navArgument(AddTransactionViewModel.ARG_TYPE) {

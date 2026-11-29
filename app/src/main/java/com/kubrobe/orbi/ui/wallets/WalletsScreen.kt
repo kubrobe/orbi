@@ -139,14 +139,18 @@ private fun WalletEditorDialog(
     var name by rememberSaveable { mutableStateOf(initialName) }
     var type by rememberSaveable { mutableStateOf(existing?.wallet?.type ?: WalletType.CASH) }
     var currency by rememberSaveable { mutableStateOf(existing?.wallet?.currency ?: CurrencyCode.UZS) }
+    // The field shows the wallet's balance right now; saving a different number resets the
+    // balance "as of now" (earlier payments then stop affecting it).
     val startText = remember(existing) {
-        existing?.wallet?.let { w ->
-            val minor = w.initialBalanceMinor
-            if (minor == 0L) "" else if (w.currency.decimals == 0) minor.toString()
-            else "${minor / w.currency.factor}.${(minor % w.currency.factor).toString().padStart(w.currency.decimals, '0')}"
+        existing?.let { e ->
+            val minor = e.balanceMinor
+            val c = e.wallet.currency
+            if (minor <= 0L) "" else if (c.decimals == 0) minor.toString()
+            else "${minor / c.factor}.${(minor % c.factor).toString().padStart(c.decimals, '0')}"
         } ?: ""
     }
     var balanceText by rememberSaveable { mutableStateOf(startText) }
+    var balanceEdited by rememberSaveable { mutableStateOf(false) }
     var nameError by remember { mutableStateOf(false) }
     var amountError by remember { mutableStateOf(false) }
     var confirmArchive by remember { mutableStateOf(false) }
@@ -186,6 +190,7 @@ private fun WalletEditorDialog(
                     onValueChange = { raw ->
                         // Forgiving input: ignore spaces/commas people type out of habit.
                         balanceText = raw.filter { it.isDigit() || it == '.' }.take(Money.MAX_INPUT_WHOLE_DIGITS + 3)
+                        balanceEdited = true
                         amountError = false
                     },
                     label = { Text(stringResource(R.string.wallet_initial)) },
@@ -207,7 +212,12 @@ private fun WalletEditorDialog(
         confirmButton = {
             TextButton(onClick = {
                 val trimmed = name.trim()
-                val minor = if (balanceText.isEmpty()) 0L else Money.parseInput(balanceText, currency)
+                val unchanged = existing != null && !balanceEdited && currency == existing.wallet.currency
+                val minor = when {
+                    unchanged -> existing!!.wallet.initialBalanceMinor // keep the old "as of" moment
+                    balanceText.isEmpty() -> 0L
+                    else -> Money.parseInput(balanceText, currency)
+                }
                 nameError = trimmed.isEmpty()
                 amountError = minor == null
                 if (!nameError && minor != null) onSave(trimmed, type, currency, minor)

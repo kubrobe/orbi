@@ -16,6 +16,7 @@ import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.ShoppingBag
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -37,6 +38,7 @@ fun categoryIcon(iconKey: String): ImageVector = when (iconKey) {
     "fun" -> Icons.Rounded.Celebration
     "health" -> Icons.Rounded.MedicalServices
     "gifts" -> Icons.Rounded.CardGiftcard
+    "transfers" -> Icons.Rounded.SwapHoriz
     else -> Icons.Rounded.MoreHoriz
 }
 
@@ -52,6 +54,7 @@ private fun categoryNameRes(seedKey: String?): Int = when (seedKey) {
     "fun" -> R.string.cat_fun
     "health" -> R.string.cat_health
     "gifts" -> R.string.cat_gifts
+    "transfers" -> R.string.cat_transfers
     else -> R.string.cat_other
 }
 

@@ -4,23 +4,29 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.kubrobe.orbi.domain.CurrencyCode
 
 @Database(
-    entities = [WalletEntity::class, CategoryEntity::class, TransactionEntity::class],
-    version = 1,
+    entities = [
+        WalletEntity::class, CategoryEntity::class, TransactionEntity::class,
+        CaptureEntity::class, CaptureRuleEntity::class,
+    ],
+    version = 2,
     exportSchema = true,
 )
 abstract class OrbiDatabase : RoomDatabase() {
     abstract fun walletDao(): WalletDao
     abstract fun categoryDao(): CategoryDao
     abstract fun transactionDao(): TransactionDao
+    abstract fun captureDao(): CaptureDao
 
     companion object {
         fun build(context: Context): OrbiDatabase =
             Room.databaseBuilder(context.applicationContext, OrbiDatabase::class.java, "orbi.db")
                 .addCallback(SeedCallback)
+                .addMigrations(MIGRATION_1_2)
                 .build()
     }
 }
@@ -47,8 +53,14 @@ object Seed {
         SeedCategory("fun", "fun", 7),
         SeedCategory("health", "health", 8),
         SeedCategory("gifts", "gifts", 9),
+        SeedCategory("transfers", "transfers", 11),
         SeedCategory("other", "other", 10),
     )
+
+    /** ATTO top-ups are transport spending. */
+    const val ATTO_RULE_SQL =
+        "INSERT OR IGNORE INTO capture_rules (matchKey, categoryId, walletId, direction, autoAdd) " +
+            "SELECT 'kw:atto', id, NULL, 'EXPENSE', 1 FROM categories WHERE seedKey = 'transport'"
 }
 
 private object SeedCallback : RoomDatabase.Callback() {
@@ -70,9 +82,40 @@ private object SeedCallback : RoomDatabase.Callback() {
                     arrayOf<Any?>(c.key, c.iconKey, c.colorIndex, index),
                 )
             }
+            db.execSQL(Seed.ATTO_RULE_SQL)
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
         }
+    }
+}
+
+/**
+ * v1 → v2 (Day 3): wallet balance "as of" time, captured notifications, learned rules,
+ * and a "Transfers" category. SQL matches exactly what Room generates for the entities.
+ */
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `wallets` ADD COLUMN `initialBalanceAt` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `captures` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`ref` TEXT NOT NULL, `sourcePackage` TEXT NOT NULL, `sourceName` TEXT NOT NULL, `merchant` TEXT, " +
+                "`text` TEXT NOT NULL, `amountMinor` INTEGER NOT NULL, `currency` TEXT NOT NULL, `direction` TEXT NOT NULL, " +
+                "`occurredAt` INTEGER NOT NULL, `status` TEXT NOT NULL, `transactionId` INTEGER)"
+        )
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_captures_ref` ON `captures` (`ref`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_captures_status` ON `captures` (`status`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_captures_occurredAt` ON `captures` (`occurredAt`)")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `capture_rules` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`matchKey` TEXT NOT NULL, `categoryId` INTEGER, `walletId` INTEGER, `direction` TEXT, `autoAdd` INTEGER NOT NULL)"
+        )
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_capture_rules_matchKey` ON `capture_rules` (`matchKey`)")
+        db.execSQL(
+            "INSERT INTO categories (seedKey, customName, iconKey, colorIndex, sortOrder, archived) " +
+                "SELECT 'transfers', NULL, 'transfers', 11, 10, 0 WHERE NOT EXISTS (SELECT 1 FROM categories WHERE seedKey = 'transfers')"
+        )
+        db.execSQL("UPDATE categories SET sortOrder = 11 WHERE seedKey = 'other'")
+        db.execSQL(Seed.ATTO_RULE_SQL)
     }
 }

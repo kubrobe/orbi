@@ -17,7 +17,10 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.CurrencyExchange
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Lock
@@ -68,6 +71,8 @@ import java.math.BigDecimal
 @Composable
 fun SettingsScreen(
     contentPadding: PaddingValues,
+    onOpenCapture: () -> Unit,
+    onOpenImport: () -> Unit,
     viewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -109,6 +114,13 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item(key = "title") { ScreenTitle(stringResource(R.string.settings_title)) }
+
+        item(key = "capture") {
+            LinkRow(Icons.Rounded.NotificationsActive, stringResource(R.string.capture_title), stringResource(R.string.settings_capture_body), onOpenCapture, Modifier.enterAnimation(1))
+        }
+        item(key = "import") {
+            LinkRow(Icons.Rounded.Description, stringResource(R.string.import_title), stringResource(R.string.settings_import_body), onOpenImport, Modifier.enterAnimation(1))
+        }
 
         item(key = "budget") {
             SettingsSection(Icons.Rounded.Savings, stringResource(R.string.settings_budget), Modifier.enterAnimation(1)) {
@@ -280,6 +292,22 @@ private fun SettingsSection(
             }
             Spacer(Modifier.height(12.dp))
             content()
+        }
+    }
+}
+
+@Composable
+private fun LinkRow(icon: ImageVector, title: String, body: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val g = LocalGlass.current
+    GlassCard(modifier.fillMaxWidth(), onClick = onClick) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconBadge(icon, g.accent, size = 36.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, color = g.textPrimary)
+                Text(body, style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
+            }
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = g.textSecondary)
         }
     }
 }

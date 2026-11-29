@@ -31,6 +31,17 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import com.kubrobe.orbi.capture.CaptureAccess
+import androidx.compose.material.icons.rounded.Inbox
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,10 +79,17 @@ fun HomeScreen(
     onOpenWallets: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenReview: () -> Unit,
+    onOpenCapture: () -> Unit,
     viewModel: HomeViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val pending by viewModel.pendingCount.collectAsStateWithLifecycle()
+    val introDismissed by viewModel.captureIntroDismissed.collectAsStateWithLifecycle()
     val g = LocalGlass.current
+    val context = LocalContext.current
+    var hasAccess by remember { mutableStateOf(CaptureAccess.hasNotificationAccess(context)) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { hasAccess = CaptureAccess.hasNotificationAccess(context) }
     LaunchedEffect(Unit) { viewModel.refreshRates() }
 
     LazyColumn(
@@ -89,6 +107,16 @@ fun HomeScreen(
                 SafeToSpendCard(budget, state.mainCurrency, onClick = onOpenSettings, modifier = Modifier.enterAnimation(2))
             } else if (state.loaded) {
                 SetBudgetCard(onSetBudget = onOpenSettings, modifier = Modifier.enterAnimation(2))
+            }
+        }
+        if (pending > 0) {
+            item(key = "review") {
+                ReviewCard(pending, onClick = onOpenReview, modifier = Modifier.animateItem())
+            }
+        }
+        if (!hasAccess && !introDismissed && state.loaded) {
+            item(key = "captureIntro") {
+                CaptureIntroCard(onSetUp = onOpenCapture, onDismiss = viewModel::dismissCaptureIntro, modifier = Modifier.animateItem())
             }
         }
         item(key = "actions") {
@@ -302,6 +330,44 @@ private fun WalletMiniCard(item: WalletWithBalance, onClick: () -> Unit) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+        }
+    }
+}
+
+@Composable
+private fun ReviewCard(count: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val g = LocalGlass.current
+    GlassCard(modifier.fillMaxWidth(), onClick = onClick) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconBadge(Icons.Rounded.Inbox, g.accent)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(pluralStringResource(R.plurals.review_count, count, count), style = MaterialTheme.typography.titleSmall, color = g.textPrimary)
+                Text(stringResource(R.string.home_review_body), style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
+            }
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = g.textSecondary)
+        }
+    }
+}
+
+@Composable
+private fun CaptureIntroCard(onSetUp: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    val g = LocalGlass.current
+    GlassCard(modifier.fillMaxWidth()) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
+            IconBadge(Icons.Rounded.NotificationsActive, g.accent)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.home_capture_title), style = MaterialTheme.typography.titleSmall, color = g.textPrimary)
+                Spacer(Modifier.height(4.dp))
+                Text(stringResource(R.string.home_capture_body), style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
+                TextButton(onClick = onSetUp, contentPadding = PaddingValues(0.dp)) {
+                    Text(stringResource(R.string.home_capture_action), color = g.accent)
+                }
+            }
+            IconButton(onClick = onDismiss) {
+                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close), tint = g.textSecondary)
+            }
         }
     }
 }

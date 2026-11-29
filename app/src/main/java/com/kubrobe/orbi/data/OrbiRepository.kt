@@ -63,6 +63,12 @@ class OrbiRepository(private val db: OrbiDatabase) {
         )
     }
 
+    /** Transactions that look like the same payment (same direction and amount, close in time). */
+    suspend fun findSimilar(type: TxType, amountMinor: Long, currency: CurrencyCode, around: Long, windowMillis: Long): List<TransactionEntity> =
+        db.transactionDao().findSimilar(type.name, amountMinor, currency.name, around - windowMillis, around + windowMillis + 1)
+
+    suspend fun hasTransactionWithRef(ref: String): Boolean = db.transactionDao().countWithRef(ref) > 0
+
     /** Deletes and returns the removed row so the UI can offer Undo. */
     suspend fun deleteTransaction(id: Long): TransactionEntity? {
         val existing = db.transactionDao().getById(id) ?: return null
@@ -93,6 +99,7 @@ class OrbiRepository(private val db: OrbiDatabase) {
                     type = type,
                     currency = currency,
                     initialBalanceMinor = initialBalanceMinor,
+                    initialBalanceAt = System.currentTimeMillis(),
                     colorIndex = order % 6,
                     sortOrder = order,
                 )
@@ -104,12 +111,15 @@ class OrbiRepository(private val db: OrbiDatabase) {
             if (existing.currency != currency) {
                 require(db.transactionDao().countForWallet(id) == 0) { "currency locked" }
             }
+            // Typing a balance means "this is what I have right now": older payments stop affecting it.
+            val balanceChanged = existing.initialBalanceMinor != initialBalanceMinor || existing.currency != currency
             dao.update(
                 existing.copy(
                     customName = cleanName,
                     type = type,
                     currency = currency,
                     initialBalanceMinor = initialBalanceMinor,
+                    initialBalanceAt = if (balanceChanged) System.currentTimeMillis() else existing.initialBalanceAt,
                 )
             )
         }

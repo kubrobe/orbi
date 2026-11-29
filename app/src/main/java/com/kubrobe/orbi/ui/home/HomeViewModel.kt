@@ -3,6 +3,8 @@ package com.kubrobe.orbi.ui.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kubrobe.orbi.data.OrbiRepository
+import com.kubrobe.orbi.data.capture.CaptureRepository
+import com.kubrobe.orbi.data.capture.CaptureSettings
 import com.kubrobe.orbi.data.db.CategoryEntity
 import com.kubrobe.orbi.data.db.TransactionEntity
 import com.kubrobe.orbi.data.db.WalletEntity
@@ -59,7 +61,21 @@ class HomeViewModel(
     private val repository: OrbiRepository,
     private val settings: SettingsStore,
     private val rates: RatesRepository,
+    captures: CaptureRepository,
+    private val captureSettings: CaptureSettings,
 ) : ViewModel() {
+
+    /** Caught payments waiting for one tap. */
+    val pendingCount: StateFlow<Int> =
+        captures.pendingCount.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    /** The "Catch payments automatically" card stays until set up or dismissed. */
+    val captureIntroDismissed: StateFlow<Boolean> =
+        captureSettings.introDismissed.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun dismissCaptureIntro() {
+        viewModelScope.launch { captureSettings.dismissIntro() }
+    }
 
     private val lists = combine(
         repository.walletsWithBalance,

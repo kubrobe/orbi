@@ -1,7 +1,10 @@
 package com.kubrobe.orbi
 
 import android.app.Application
+import com.kubrobe.orbi.capture.CaptureAccess
 import com.kubrobe.orbi.data.OrbiRepository
+import com.kubrobe.orbi.data.capture.CaptureRepository
+import com.kubrobe.orbi.data.capture.CaptureSettings
 import com.kubrobe.orbi.data.db.OrbiDatabase
 import com.kubrobe.orbi.data.prefs.SettingsStore
 import com.kubrobe.orbi.data.rates.RatesRepository
@@ -16,6 +19,8 @@ class AppContainer(app: Application) {
     val repository: OrbiRepository by lazy { OrbiRepository(database) }
     val settings: SettingsStore by lazy { SettingsStore(app) }
     val rates: RatesRepository by lazy { RatesRepository(app) }
+    val captureSettings: CaptureSettings by lazy { CaptureSettings(app) }
+    val captureRepository: CaptureRepository by lazy { CaptureRepository(database, repository) }
 
     /** App-wide scope for small background jobs (rate refresh). Lives as long as the process. */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -30,5 +35,7 @@ class OrbiApp : Application() {
         container = AppContainer(this)
         // Refresh exchange rates in the background; cached rates are used until this finishes.
         container.appScope.launch { container.rates.refreshIfStale() }
+        // If the phone's battery manager disconnected the notification listener, reconnect it.
+        CaptureAccess.requestRebind(this)
     }
 }
