@@ -40,15 +40,16 @@ val GlassShape = RoundedCornerShape(22.dp)
 val GlassShapeSmall = RoundedCornerShape(16.dp)
 
 /**
- * The living background behind every screen: soft teal / aqua / indigo light blobs that drift
- * slowly. Glass cards on top get their "frosted" look from these colors.
+ * The living background behind every screen: soft light blobs that drift slowly (light mode only;
+ * dark mode is pure black with no glow).
  * Static when the user has animations turned off.
  */
 @Composable
 fun OrbiBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     val glass = LocalGlass.current
     val reduced = LocalReducedMotion.current
-    val phase = if (reduced) {
+    val hasGlow = glass.blobA.alpha > 0f
+    val phase = if (reduced || !hasGlow) {
         0f
     } else {
         val transition = rememberInfiniteTransition(label = "bg")
@@ -61,7 +62,7 @@ fun OrbiBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.
         p
     }
     Box(modifier.fillMaxSize().background(glass.background)) {
-        Canvas(Modifier.fillMaxSize()) {
+        if (hasGlow) Canvas(Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
             fun blob(cx: Float, cy: Float, r: Float, color: androidx.compose.ui.graphics.Color) {
@@ -93,7 +94,7 @@ private fun Modifier.glassInternalComposable(shape: Shape, strong: Boolean): Mod
             if (strong) Brush.verticalGradient(listOf(g.glassStrongFill, g.glassStrongFill))
             else Brush.verticalGradient(listOf(g.glassFillTop, g.glassFillBottom))
         )
-        .border(1.dp, Brush.verticalGradient(listOf(g.glassBorderTop, g.glassBorderBottom)), shape)
+        .border(1.dp, Brush.verticalGradient(listOf(g.cardBorderTop, g.cardBorderBottom)), shape)
 }
 
 /** A Box with the glass look. Clickable when [onClick] is set, with a subtle press scale. */
