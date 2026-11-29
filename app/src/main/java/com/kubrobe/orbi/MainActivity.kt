@@ -46,12 +46,13 @@ class MainActivity : AppCompatActivity() {
         val lock = container.appLock
         if (savedInstanceState == null) launchAction.value = parseAction(intent)
 
-        // While the lock is on: blank preview in Recent apps and no screenshots.
+        // While the lock is on: no screenshots or screen recording of Orbi.
         lifecycleScope.launch {
             settingsStore.settings.map { it.lockEnabled }.distinctUntilChanged().collect { secure ->
                 if (secure) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(!secure)
+                // Money screens never show in the Recent apps preview (Android 13+), lock or not.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)
             }
         }
 
