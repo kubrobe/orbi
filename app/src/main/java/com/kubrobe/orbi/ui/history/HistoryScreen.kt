@@ -22,7 +22,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
 import com.kubrobe.orbi.data.db.TxType
-import com.kubrobe.orbi.domain.CurrencyCode
+import com.kubrobe.orbi.domain.Money
 import com.kubrobe.orbi.ui.components.OrbiDateDialog
 import com.kubrobe.orbi.ui.components.categoryName
 import com.kubrobe.orbi.ui.components.dateLabel
@@ -74,6 +74,7 @@ fun HistoryScreen(
     var pendingDeleteId by rememberSaveable { mutableStateOf<Long?>(null) }
     var viewingReceipt by rememberSaveable { mutableStateOf<String?>(null) }
 
+    val uzsLabel = stringResource(R.string.currency_uzs)
     val filter by viewModel.filter.collectAsStateWithLifecycle()
     val categoryTexts = state.categoriesById.mapValues { (_, c) -> categoryName(c) }
     val shownDays = remember(state.days, filter, categoryTexts) {
@@ -88,6 +89,8 @@ fun HistoryScreen(
         shownDays.flatMap { it.items }.filter { it.type == TxType.EXPENSE }
             .groupBy { it.currency }.mapValues { (_, l) -> l.sumOf { it.amountMinor } }
     }
+    // money() is composable, so resolve the text here and not inside the lazy list scope.
+    val spentText = spentByCurrency.entries.joinToString(" · ") { (c, v) -> Money.format(v, c, uzsLabel) }
     var pickingFrom by rememberSaveable { mutableStateOf(false) }
     var pickingTo by rememberSaveable { mutableStateOf(false) }
 
@@ -114,10 +117,9 @@ fun HistoryScreen(
             }
             if (filter.isActive) {
                 item(key = "summary") {
-                    val spent = spentByCurrency.entries.joinToString(" · ") { (c, v) -> money(v, c) }
                     Text(
                         if (shownCount == 0) stringResource(R.string.history_no_results)
-                        else stringResource(R.string.history_results_summary, shownCount) + if (spent.isNotEmpty()) " · " + stringResource(R.string.history_results_spent, spent) else "",
+                        else stringResource(R.string.history_results_summary, shownCount) + if (spentText.isNotEmpty()) " · " + stringResource(R.string.history_results_spent, spentText) else "",
                         style = MaterialTheme.typography.bodySmall,
                         color = g.textSecondary,
                     )
