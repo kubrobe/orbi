@@ -391,4 +391,5 @@
     <string name="wallet_add_money">Пополнить: %1$s</string>
     <string name="keypad_hide">Скрыть клавиатуру</string>
     <string name="keypad_show">Показать клавиатуру</string>
+    <string name="accent_gold">Золото</string>
 </resources>

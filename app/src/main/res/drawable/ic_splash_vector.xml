@@ -1,23 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Splash mark: the launcher mark without its background. The orbit group is spun by ic_splash_animated. -->
+<!-- Splash mark: the gold coin-planet drawn as a vector so it can spin. The orbit group is spun by ic_splash_animated. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="#2DD4BF"
+        android:fillColor="#1C1D24"
+        android:strokeColor="#E8A93A"
+        android:strokeWidth="3"
         android:pathData="M54,42 A12,12 0 1,1 53.99,42 Z" />
     <group android:name="tilt" android:pivotX="54" android:pivotY="54" android:rotation="-28">
         <group android:name="orbit" android:pivotX="54" android:pivotY="54">
             <path
                 android:fillColor="#00000000"
-                android:strokeColor="#5EEAD4"
+                android:strokeColor="#F2C45A"
                 android:strokeWidth="4"
                 android:strokeLineCap="round"
                 android:pathData="M24,54 A30,13 0 1,0 84,54 A30,13 0 1,0 24,54 Z" />
             <path
-                android:fillColor="#F0FFFD"
+                android:fillColor="#FFE3A0"
                 android:pathData="M84,54 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
         </group>
     </group>

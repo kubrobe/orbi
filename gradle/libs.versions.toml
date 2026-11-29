@@ -4,6 +4,8 @@ kotlin = "2.1.0"
 ksp = "2.1.0-1.0.29"
 coreKtx = "1.15.0"
 splashscreen = "1.0.1"
+sqlcipher = "4.5.6"
+sqlite = "2.4.0"
 appcompat = "1.7.0"
 lifecycle = "2.8.7"
 activityCompose = "1.9.3"
@@ -20,6 +22,8 @@ glance = "1.1.1"
 haze = "1.2.2"
 
 [libraries]
+sqlcipher-android = { group = "net.zetetic", name = "sqlcipher-android", version.ref = "sqlcipher" }
+androidx-sqlite = { group = "androidx.sqlite", name = "sqlite", version.ref = "sqlite" }
 androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "splashscreen" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }

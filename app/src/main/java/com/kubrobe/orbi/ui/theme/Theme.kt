@@ -4,6 +4,9 @@ import android.app.Activity
 import android.provider.Settings
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -58,13 +61,22 @@ private fun schemeFor(g: GlassColors): ColorScheme =
 /** True when the user turned animations off (Developer options / Accessibility "Remove animations"). */
 val LocalReducedMotion = staticCompositionLocalOf { false }
 
+/** Rounder corners everywhere stock components show up: dialogs, menus, fields, sheets. */
+private val OrbiShapes = Shapes(
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(30.dp),
+)
+
 /** Whether Orbi should vibrate on taps and confirmations (Settings switch). */
 val LocalHapticsEnabled = staticCompositionLocalOf { true }
 
 @Composable
 fun OrbiTheme(
     darkTheme: Boolean,
-    accent: AccentTheme = AccentTheme.TEAL,
+    accent: AccentTheme = AccentTheme.GOLD,
     haptics: Boolean = true,
     content: @Composable () -> Unit,
 ) {
@@ -94,6 +106,7 @@ fun OrbiTheme(
         MaterialTheme(
             colorScheme = scheme,
             typography = OrbiTypography,
+            shapes = OrbiShapes,
             content = content,
         )
     }
