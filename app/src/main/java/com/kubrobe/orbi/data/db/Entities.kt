@@ -178,3 +178,42 @@ data class RecurringDueEntity(
     val recurringId: Long,
     val dueEpochDay: Long,
 )
+
+/** A savings goal ("Laptop", "Seoul trip"). Its saved amount is the sum of its [GoalMoveEntity] rows. */
+@Entity(tableName = "goals")
+data class GoalEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val targetMinor: Long,
+    val currency: CurrencyCode,
+    val deadlineEpochDay: Long?,
+    val iconKey: String,
+    val colorIndex: Int,
+    val createdAt: Long,
+)
+
+/**
+ * Money moved between a wallet and a goal. Positive = put into the goal (the wallet's balance
+ * goes down), negative = taken back out. Deleting a goal deletes its moves, so the money
+ * returns to the wallets it came from.
+ */
+@Entity(
+    tableName = "goal_moves",
+    foreignKeys = [
+        ForeignKey(entity = GoalEntity::class, parentColumns = ["id"], childColumns = ["goalId"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(entity = WalletEntity::class, parentColumns = ["id"], childColumns = ["walletId"], onDelete = ForeignKey.RESTRICT),
+    ],
+    indices = [Index("goalId"), Index("walletId")],
+)
+data class GoalMoveEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val goalId: Long,
+    val walletId: Long,
+    val amountMinor: Long,
+    val occurredAt: Long,
+)
+
+data class GoalWithSaved(
+    @Embedded val goal: GoalEntity,
+    val savedMinor: Long,
+)

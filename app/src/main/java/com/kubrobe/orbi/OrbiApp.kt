@@ -8,6 +8,7 @@ import com.kubrobe.orbi.data.OrbiRepository
 import com.kubrobe.orbi.data.capture.CaptureRepository
 import com.kubrobe.orbi.data.capture.CaptureSettings
 import com.kubrobe.orbi.data.db.OrbiDatabase
+import com.kubrobe.orbi.data.goals.GoalRepository
 import com.kubrobe.orbi.data.prefs.SettingsStore
 import com.kubrobe.orbi.data.rates.RatesRepository
 import com.kubrobe.orbi.data.recurring.RecurringNotifier
@@ -28,6 +29,7 @@ class AppContainer(app: Application) {
     val captureSettings: CaptureSettings by lazy { CaptureSettings(app) }
     val captureRepository: CaptureRepository by lazy { CaptureRepository(database, repository) }
     val recurringRepository: RecurringRepository by lazy { RecurringRepository(database, repository) }
+    val goalRepository: GoalRepository by lazy { GoalRepository(database) }
 
     /** App-wide scope for small background jobs (rate refresh). Lives as long as the process. */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

@@ -14,6 +14,9 @@ interface WalletDao {
         SELECT w.*, w.initialBalanceMinor + COALESCE((
             SELECT SUM(CASE WHEN t.type = 'TOP_UP' THEN t.amountMinor ELSE -t.amountMinor END)
             FROM transactions t WHERE t.walletId = w.id AND t.occurredAt >= w.initialBalanceAt
+        ), 0) - COALESCE((
+            SELECT SUM(m.amountMinor) FROM goal_moves m
+            WHERE m.walletId = w.id AND m.occurredAt >= w.initialBalanceAt
         ), 0) AS balanceMinor
         FROM wallets w
         WHERE w.archived = 0
@@ -27,6 +30,21 @@ interface WalletDao {
 
     @Query("SELECT * FROM wallets WHERE id = :id")
     suspend fun getById(id: Long): WalletEntity?
+
+    /** Same formula as [observeActiveWithBalance], for one wallet (validating goal moves). */
+    @Query(
+        """
+        SELECT w.initialBalanceMinor + COALESCE((
+            SELECT SUM(CASE WHEN t.type = 'TOP_UP' THEN t.amountMinor ELSE -t.amountMinor END)
+            FROM transactions t WHERE t.walletId = w.id AND t.occurredAt >= w.initialBalanceAt
+        ), 0) - COALESCE((
+            SELECT SUM(m.amountMinor) FROM goal_moves m
+            WHERE m.walletId = w.id AND m.occurredAt >= w.initialBalanceAt
+        ), 0)
+        FROM wallets w WHERE w.id = :id
+        """
+    )
+    suspend fun balanceOf(id: Long): Long?
 
     @Query("SELECT COALESCE(MAX(sortOrder), -1) + 1 FROM wallets")
     suspend fun nextSortOrder(): Int
@@ -191,3 +209,44 @@ interface RecurringDao {
     @Query("DELETE FROM recurring_due WHERE id = :id")
     suspend fun deleteDue(id: Long)
 }
+
+@Dao
+interface GoalDao {
+    @Query(
+        """
+        SELECT g.*, COALESCE((SELECT SUM(m.amountMinor) FROM goal_moves m WHERE m.goalId = g.id), 0) AS savedMinor
+        FROM goals g ORDER BY g.createdAt, g.id
+        """
+    )
+    fun observeWithSaved(): Flow<List<GoalWithSaved>>
+
+    @Query("SELECT * FROM goals WHERE id = :id")
+    suspend fun getById(id: Long): GoalEntity?
+
+    @Query("SELECT COALESCE(SUM(amountMinor), 0) FROM goal_moves WHERE goalId = :goalId")
+    suspend fun savedIn(goalId: Long): Long
+
+    /** What this goal holds from one wallet (money can only go back where it came from). */
+    @Query("SELECT COALESCE(SUM(amountMinor), 0) FROM goal_moves WHERE goalId = :goalId AND walletId = :walletId")
+    suspend fun savedFromWallet(goalId: Long, walletId: Long): Long
+
+    @Query("SELECT COUNT(*) FROM goal_moves WHERE goalId = :goalId")
+    suspend fun moveCount(goalId: Long): Int
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insert(goal: GoalEntity): Long
+
+    @Update
+    suspend fun update(goal: GoalEntity)
+
+    @Query("DELETE FROM goals WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertMove(move: GoalMoveEntity): Long
+
+    @Query("SELECT walletId, SUM(amountMinor) AS amountMinor FROM goal_moves WHERE goalId = :goalId GROUP BY walletId HAVING SUM(amountMinor) > 0")
+    suspend fun perWallet(goalId: Long): List<WalletShare>
+}
+
+data class WalletShare(val walletId: Long, val amountMinor: Long)

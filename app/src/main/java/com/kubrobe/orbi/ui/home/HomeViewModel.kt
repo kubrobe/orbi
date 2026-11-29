@@ -13,6 +13,9 @@ import com.kubrobe.orbi.data.prefs.AppSettings
 import com.kubrobe.orbi.data.prefs.SettingsStore
 import com.kubrobe.orbi.data.rates.RatesRepository
 import com.kubrobe.orbi.data.recurring.RecurringRepository
+import com.kubrobe.orbi.data.goals.GoalRepository
+import com.kubrobe.orbi.ui.goals.GoalItem
+import com.kubrobe.orbi.ui.goals.toItem
 import com.kubrobe.orbi.domain.BudgetMath
 import com.kubrobe.orbi.domain.BudgetSummary
 import com.kubrobe.orbi.domain.CurrencyCode
@@ -50,6 +53,13 @@ data class HomeUiState(
     val showSetupCard: Boolean = false,
 )
 
+data class HomeGoals(
+    val loaded: Boolean = false,
+    val items: List<GoalItem> = emptyList(),
+    /** Money set aside in goals (not part of the wallet balances), in the main currency. */
+    val savedMain: Long = 0L,
+)
+
 private data class Lists(
     val wallets: List<WalletWithBalance>,
     val recent: List<TransactionEntity>,
@@ -65,7 +75,15 @@ class HomeViewModel(
     captures: CaptureRepository,
     private val captureSettings: CaptureSettings,
     recurring: RecurringRepository,
+    goalRepository: GoalRepository,
 ) : ViewModel() {
+
+    /** Savings goals for the Home section, plus everything saved in them in the main currency. */
+    val goals: StateFlow<HomeGoals> = combine(goalRepository.goals, settings.settings, rates.rates) { g, s, r ->
+        val today = LocalDate.now()
+        val inGoals = r.sumInto(s.mainCurrency, g.map { it.savedMinor.coerceAtLeast(0) to it.goal.currency })
+        HomeGoals(loaded = true, items = g.map { it.toItem(today) }, savedMain = inGoals.total)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeGoals())
 
     /** Recurring payments waiting for a tap ("Rent was due — add it?"). */
     val dueCount: StateFlow<Int> =

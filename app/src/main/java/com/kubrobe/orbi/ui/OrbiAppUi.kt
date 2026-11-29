@@ -77,6 +77,7 @@ import com.kubrobe.orbi.ui.add.AddTransactionScreen
 import com.kubrobe.orbi.ui.capture.CaptureSetupScreen
 import com.kubrobe.orbi.ui.importer.ImportScreen
 import com.kubrobe.orbi.ui.recurring.RecurringScreen
+import com.kubrobe.orbi.ui.goals.GoalsScreen
 import com.kubrobe.orbi.ui.review.ReviewScreen
 import com.kubrobe.orbi.ui.add.AddTransactionViewModel
 import com.kubrobe.orbi.ui.history.HistoryScreen
@@ -102,6 +103,7 @@ sealed class Route(val route: String) {
     data object Capture : Route("capture")
     data object Import : Route("import")
     data object Recurring : Route("recurring")
+    data object Goals : Route("goals")
     data object Add : Route("add?${AddTransactionViewModel.ARG_TYPE}={${AddTransactionViewModel.ARG_TYPE}}") {
         fun create(type: TxType) = "add?${AddTransactionViewModel.ARG_TYPE}=${type.name}"
     }
@@ -180,6 +182,7 @@ fun OrbiAppUi(
                         onOpenReview = { nav.navigate(Route.Review.route) },
                         onOpenCapture = { nav.navigate(Route.Capture.route) },
                         onOpenRecurring = { nav.navigate(Route.Recurring.route) },
+                        onOpenGoals = { nav.navigate(Route.Goals.route) },
                     )
                 }
                 composable(Route.History.route) { HistoryScreen(contentPadding) }
@@ -203,6 +206,9 @@ fun OrbiAppUi(
                 }
                 composable(Route.Capture.route, enterTransition = forwardIn, popExitTransition = backOut) {
                     CaptureSetupScreen(detailPadding, onBack = { nav.popBackStack() })
+                }
+                composable(Route.Goals.route, enterTransition = forwardIn, popExitTransition = backOut) {
+                    GoalsScreen(detailPadding, onBack = { nav.popBackStack() })
                 }
                 composable(Route.Recurring.route, enterTransition = forwardIn, popExitTransition = backOut) {
                     RecurringScreen(detailPadding, onBack = { nav.popBackStack() })
