@@ -22,6 +22,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.AutoAwesome
+import com.kubrobe.orbi.ui.components.aiProblemRes
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.HelpOutline
@@ -33,6 +35,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -77,6 +80,9 @@ fun ReviewScreen(
     viewModel: ReviewViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val aiMode by viewModel.aiMode.collectAsStateWithLifecycle()
+    val asks by viewModel.asks.collectAsStateWithLifecycle()
+    val categoryNames = state.categories.map { it.id to categoryName(it) }
     val snackbar = LocalSnackbarHost.current
     val scope = rememberCoroutineScope()
     val msgAdded = stringResource(R.string.review_added)
@@ -97,6 +103,9 @@ fun ReviewScreen(
             ReviewCard(
                 item = item,
                 state = state,
+                aiMode = aiMode,
+                ask = asks[item.capture.id],
+                onSuggest = { item.capture.merchant?.let { viewModel.suggest(item.capture.id, it, categoryNames) } },
                 onAdd = { direction, categoryId, walletId, remember ->
                     viewModel.confirm(item.capture.id, direction, categoryId, walletId, remember) { ok ->
                         if (ok) scope.launch { snackbar.showSnackbar(msgAdded) }
@@ -122,6 +131,9 @@ private fun defaultWallet(wallets: List<WalletWithBalance>, capture: CaptureEnti
 private fun ReviewCard(
     item: ReviewItem,
     state: ReviewUiState,
+    aiMode: AiMode,
+    ask: AiAsk?,
+    onSuggest: () -> Unit,
     onAdd: (CaptureDirection, Long?, Long, Boolean) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
@@ -134,6 +146,10 @@ private fun ReviewCard(
     var rememberChoice by remember(c.id) { mutableStateOf(true) }
     var error by remember(c.id) { mutableStateOf<Int?>(null) }
     val wallets = state.wallets.filter { it.wallet.currency == c.currency }
+    // A suggestion only fills the choice in; nothing is saved until the person taps Add.
+    LaunchedEffect(ask) {
+        if (ask is AiAsk.Suggested && categoryId == null) categoryId = ask.categoryId
+    }
 
     GlassCard(modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -203,6 +219,11 @@ private fun ReviewCard(
                 }
             }
 
+            // AI helper: only for expenses without a category and with a merchant name, and only on a tap.
+            if (direction == CaptureDirection.EXPENSE && c.merchant != null && aiMode != AiMode.OFF && (categoryId == null || ask != null)) {
+                AiSuggestRow(aiMode, ask, state, onSuggest)
+            }
+
             // Wallet
             if (wallets.isEmpty()) {
                 Text(stringResource(R.string.review_no_wallet, c.currency.name), style = MaterialTheme.typography.bodySmall, color = g.expense)
@@ -255,6 +276,35 @@ private fun ReviewCard(
                 }
             }
             Spacer(Modifier.height(2.dp))
+        }
+    }
+}
+
+
+@Composable
+private fun AiSuggestRow(mode: AiMode, ask: AiAsk?, state: ReviewUiState, onSuggest: () -> Unit) {
+    val g = LocalGlass.current
+    val text: String? = when {
+        mode == AiMode.NEEDS_SHARING -> stringResource(R.string.review_ai_needs_sharing)
+        ask is AiAsk.Loading -> stringResource(R.string.review_ai_thinking)
+        ask is AiAsk.Suggested -> {
+            val name = state.categories.firstOrNull { it.id == ask.categoryId }?.let { categoryName(it) }.orEmpty()
+            stringResource(R.string.review_ai_suggested, name)
+        }
+        ask is AiAsk.NoIdea -> stringResource(R.string.review_ai_no_idea)
+        ask is AiAsk.Problem -> stringResource(aiProblemRes(ask.problem))
+        else -> null
+    }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (mode == AiMode.READY && ask !is AiAsk.Loading) {
+            TextButton(onClick = onSuggest) {
+                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = g.accent, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.review_ai_suggest), color = g.accent)
+            }
+        }
+        if (text != null) {
+            Text(text, style = MaterialTheme.typography.bodySmall, color = g.textSecondary, modifier = Modifier.weight(1f).padding(horizontal = 4.dp))
         }
     }
 }

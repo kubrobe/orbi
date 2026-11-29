@@ -31,6 +31,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import com.kubrobe.orbi.domain.AiUrl
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -326,6 +328,17 @@ fun SettingsScreen(
             )
         }
 
+        item(key = "ai") {
+            AiSection(
+                savedUrl = settings.aiUrl,
+                savedToken = settings.aiToken,
+                shareDetails = settings.aiShareDetails,
+                onSave = viewModel::saveAi,
+                onShareChange = viewModel::setAiShareDetails,
+                modifier = Modifier.enterAnimation(7),
+            )
+        }
+
         item(key = "haptics") {
             SettingsSection(Icons.Rounded.Vibration, stringResource(R.string.settings_haptics), Modifier.enterAnimation(7)) {
                 SwitchRow(
@@ -531,6 +544,61 @@ private fun LinkRow(icon: ImageVector, title: String, body: String, onClick: () 
 
 
 /** Daily "log your spending" nudge and the Sunday summary. Both ask for notification permission when switched on (Android 13+). */
+/**
+ * Address and token of the user's own AI proxy (see /worker), and the privacy switch. The token is stored
+ * on this phone only and shown hidden. Saving a blank address switches AI off.
+ */
+@Composable
+private fun AiSection(
+    savedUrl: String,
+    savedToken: String,
+    shareDetails: Boolean,
+    onSave: (String, String, (Boolean) -> Unit) -> Unit,
+    onShareChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val g = LocalGlass.current
+    var url by androidx.compose.runtime.saveable.rememberSaveable(savedUrl) { androidx.compose.runtime.mutableStateOf(savedUrl) }
+    var token by androidx.compose.runtime.saveable.rememberSaveable(savedToken) { androidx.compose.runtime.mutableStateOf(savedToken) }
+    var failed by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var saved by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    SettingsSection(Icons.Rounded.AutoAwesome, stringResource(R.string.settings_ai), modifier) {
+        Text(stringResource(R.string.settings_ai_body), style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
+        OutlinedTextField(
+            value = url,
+            onValueChange = { url = it.take(200); failed = false; saved = false },
+            label = { Text(stringResource(R.string.settings_ai_url)) },
+            singleLine = true,
+            isError = failed,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = token,
+            onValueChange = { token = it.take(AiUrl.MAX_TOKEN_LENGTH); failed = false; saved = false },
+            label = { Text(stringResource(R.string.settings_ai_token)) },
+            singleLine = true,
+            isError = failed,
+            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            supportingText = if (failed) {
+                { Text(stringResource(R.string.settings_ai_invalid)) }
+            } else null,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        androidx.compose.material3.OutlinedButton(
+            onClick = { onSave(url, token) { ok -> failed = !ok; saved = ok } },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        ) { Text(stringResource(if (saved) R.string.action_saved else R.string.action_save)) }
+        SwitchRow(
+            title = stringResource(R.string.settings_ai_share_title),
+            body = stringResource(R.string.settings_ai_share_body),
+            checked = shareDetails,
+            onCheckedChange = onShareChange,
+        )
+    }
+}
+
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun RemindersSection(

@@ -64,6 +64,15 @@ class SettingsViewModel(
         viewModelScope.launch { store.setAccent(accent) }
     }
 
+    /** Saves the AI proxy address and token; [onResult] says whether they were accepted. */
+    fun saveAi(url: String, token: String, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch { onResult(store.setAi(url, token)) }
+    }
+
+    fun setAiShareDetails(share: Boolean) {
+        viewModelScope.launch { store.setAiShareDetails(share) }
+    }
+
     fun setReminderEnabled(enabled: Boolean) {
         viewModelScope.launch { store.setReminderEnabled(enabled) }
     }

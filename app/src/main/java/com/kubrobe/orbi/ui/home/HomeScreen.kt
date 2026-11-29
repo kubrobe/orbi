@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Autorenew
@@ -105,6 +106,7 @@ fun HomeScreen(
     onOpenBudgets: () -> Unit,
     onOpenDebts: () -> Unit,
     onOpenRates: () -> Unit,
+    onOpenChat: () -> Unit,
     viewModel: HomeViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -250,6 +252,7 @@ fun HomeScreen(
                 GlassChip(stringResource(R.string.budgets_title), selected = false, onClick = onOpenBudgets, icon = Icons.Rounded.DonutLarge)
                 GlassChip(stringResource(R.string.debts_title), selected = false, onClick = onOpenDebts, icon = Icons.Rounded.Handshake)
                 GlassChip(stringResource(R.string.rates_title), selected = false, onClick = onOpenRates, icon = Icons.Rounded.CurrencyExchange)
+                GlassChip(stringResource(R.string.chat_title), selected = false, onClick = onOpenChat, icon = Icons.Rounded.AutoAwesome)
             }
         }
         item(key = "recentHeader") {

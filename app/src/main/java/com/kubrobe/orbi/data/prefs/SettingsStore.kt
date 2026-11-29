@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.kubrobe.orbi.domain.AiUrl
 import com.kubrobe.orbi.domain.BudgetMath
 import com.kubrobe.orbi.domain.CurrencyCode
 import com.kubrobe.orbi.ui.theme.AccentTheme
@@ -45,8 +46,14 @@ data class AppSettings(
     val weeklySummaryEnabled: Boolean = false,
     /** Start day (epoch day) of the last budget month whose "under budget" celebration was dismissed. */
     val celebratedPeriodEpochDay: Long = 0L,
+    /** Address of the user's AI proxy (https) and the shared token. Empty = AI features are off. */
+    val aiUrl: String = "",
+    val aiToken: String = "",
+    /** Also let the AI see notes and amounts of single payments. Off = category totals only. */
+    val aiShareDetails: Boolean = false,
 ) {
     val hasBudget: Boolean get() = budgetMinor > 0L
+    val aiConfigured: Boolean get() = aiUrl.isNotBlank() && aiToken.isNotBlank()
 
     /** Amounts on the widget are hidden only while the lock is actually on. */
     val widgetAmountsHidden: Boolean get() = lockEnabled && widgetHideAmounts
@@ -80,6 +87,9 @@ class SettingsStore(private val context: Context) {
     private val reminderTimeKey = intPreferencesKey("reminder_minute")
     private val weeklyKey = booleanPreferencesKey("weekly_summary")
     private val celebratedKey = longPreferencesKey("celebrated_period")
+    private val aiUrlKey = stringPreferencesKey("ai_url")
+    private val aiTokenKey = stringPreferencesKey("ai_token")
+    private val aiShareKey = booleanPreferencesKey("ai_share_details")
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { prefs ->
         AppSettings(
@@ -100,7 +110,30 @@ class SettingsStore(private val context: Context) {
             reminderMinuteOfDay = (prefs[reminderTimeKey] ?: (21 * 60)).coerceIn(0, 24 * 60 - 1),
             weeklySummaryEnabled = prefs[weeklyKey] ?: false,
             celebratedPeriodEpochDay = prefs[celebratedKey] ?: 0L,
+            aiUrl = prefs[aiUrlKey].orEmpty(),
+            aiToken = prefs[aiTokenKey].orEmpty(),
+            aiShareDetails = prefs[aiShareKey] ?: false,
         )
+    }
+
+    /** Saves the proxy address and token. A blank [url] switches AI off. Returns false when the address is not usable. */
+    suspend fun setAi(url: String, token: String): Boolean {
+        if (url.isBlank()) {
+            context.dataStore.edit { it.remove(aiUrlKey); it.remove(aiTokenKey) }
+            return true
+        }
+        val clean = AiUrl.normalize(url) ?: return false
+        val cleanToken = token.trim()
+        if (cleanToken.isEmpty() || cleanToken.length > AiUrl.MAX_TOKEN_LENGTH) return false
+        context.dataStore.edit {
+            it[aiUrlKey] = clean
+            it[aiTokenKey] = cleanToken
+        }
+        return true
+    }
+
+    suspend fun setAiShareDetails(share: Boolean) {
+        context.dataStore.edit { it[aiShareKey] = share }
     }
 
     suspend fun markPeriodCelebrated(epochDay: Long) {
