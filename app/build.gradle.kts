@@ -13,8 +13,8 @@ android {
         applicationId = "com.kubrobe.orbi"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.3.0-day3"
+        versionCode = 4
+        versionName = "0.4.0-day4"
         vectorDrawables { useSupportLibrary = true }
         // Only ship the languages Orbi supports (English, Uzbek Latin, Russian).
         resourceConfigurations += listOf("en", "uz", "ru")
@@ -75,6 +75,11 @@ dependencies {
 
     // Reads Payme statement PDFs on the phone (Apache License 2.0).
     implementation(libs.pdfbox.android)
+
+    // Day 4: fingerprint lock, recurring payments in the background, home-screen widget.
+    implementation(libs.androidx.biometric)
+    implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.androidx.glance.appwidget)
 
     testImplementation(libs.junit)
 }
