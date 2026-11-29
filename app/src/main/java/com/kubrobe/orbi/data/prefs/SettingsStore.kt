@@ -26,8 +26,23 @@ data class AppSettings(
     val budgetCurrency: CurrencyCode = CurrencyCode.UZS,
     /** Day of month the budget month starts (1–28). */
     val budgetStartDay: Int = 1,
+    /** Day 4: ask for fingerprint / phone screen lock before showing Orbi. Off by default. */
+    val lockEnabled: Boolean = false,
+    /** How long Orbi may stay in the background before it locks again. 0 = immediately. */
+    val lockTimeoutSec: Int = LOCK_TIMEOUT_DEFAULT,
+    /** While the lock is on, show "••••" instead of amounts on the home-screen widget. */
+    val widgetHideAmounts: Boolean = false,
 ) {
     val hasBudget: Boolean get() = budgetMinor > 0L
+
+    /** Amounts on the widget are hidden only while the lock is actually on. */
+    val widgetAmountsHidden: Boolean get() = lockEnabled && widgetHideAmounts
+
+    companion object {
+        /** Choices offered in Settings: immediately, 30 s, 1 min, 5 min. */
+        val LOCK_TIMEOUTS = listOf(0, 30, 60, 300)
+        const val LOCK_TIMEOUT_DEFAULT = 60
+    }
 }
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "orbi_settings")
@@ -43,6 +58,9 @@ class SettingsStore(private val context: Context) {
     private val budgetKey = longPreferencesKey("budget_minor")
     private val budgetCurrencyKey = stringPreferencesKey("budget_currency")
     private val startDayKey = intPreferencesKey("budget_start_day")
+    private val lockEnabledKey = booleanPreferencesKey("lock_enabled")
+    private val lockTimeoutKey = intPreferencesKey("lock_timeout_sec")
+    private val widgetHideKey = booleanPreferencesKey("widget_hide_amounts")
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { prefs ->
         AppSettings(
@@ -53,6 +71,10 @@ class SettingsStore(private val context: Context) {
             budgetMinor = (prefs[budgetKey] ?: 0L).coerceAtLeast(0L),
             budgetCurrency = enumOr(prefs[budgetCurrencyKey], CurrencyCode.UZS),
             budgetStartDay = BudgetMath.clampStartDay(prefs[startDayKey] ?: 1),
+            lockEnabled = prefs[lockEnabledKey] ?: false,
+            lockTimeoutSec = (prefs[lockTimeoutKey] ?: AppSettings.LOCK_TIMEOUT_DEFAULT)
+                .takeIf { it in AppSettings.LOCK_TIMEOUTS } ?: AppSettings.LOCK_TIMEOUT_DEFAULT,
+            widgetHideAmounts = prefs[widgetHideKey] ?: false,
         )
     }
 
@@ -79,6 +101,20 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setBudgetStartDay(day: Int) {
         context.dataStore.edit { it[startDayKey] = BudgetMath.clampStartDay(day) }
+    }
+
+    suspend fun setLockEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[lockEnabledKey] = enabled }
+    }
+
+    /** Only the values offered in Settings are accepted. */
+    suspend fun setLockTimeout(seconds: Int) {
+        require(seconds in AppSettings.LOCK_TIMEOUTS) { "unsupported lock timeout" }
+        context.dataStore.edit { it[lockTimeoutKey] = seconds }
+    }
+
+    suspend fun setWidgetHideAmounts(hide: Boolean) {
+        context.dataStore.edit { it[widgetHideKey] = hide }
     }
 }
 

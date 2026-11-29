@@ -11,6 +11,7 @@ import com.kubrobe.orbi.data.rates.RatesRepository
 import com.kubrobe.orbi.domain.CurrencyCode
 import com.kubrobe.orbi.domain.Money
 import com.kubrobe.orbi.domain.RateTable
+import com.kubrobe.orbi.security.AppLock
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -31,6 +32,7 @@ data class SettingsUiState(
 class SettingsViewModel(
     private val store: SettingsStore,
     private val rates: RatesRepository,
+    private val appLock: AppLock,
 ) : ViewModel() {
 
     val uiState: StateFlow<SettingsUiState> = combine(store.settings, rates.rates) { s, r ->
@@ -89,4 +91,25 @@ class SettingsViewModel(
     fun refreshRates(onResult: (Boolean) -> Unit) {
         viewModelScope.launch { onResult(rates.refreshIfStale(force = true)) }
     }
+
+    /** Called only after the fingerprint / PIN check succeeded in the screen. */
+    fun enableLock() {
+        appLock.markUnlocked() // the user just proved it's them: don't lock again right away
+        viewModelScope.launch { store.setLockEnabled(true) }
+    }
+
+    fun disableLock() {
+        viewModelScope.launch { store.setLockEnabled(false) }
+    }
+
+    fun setLockTimeout(seconds: Int) {
+        viewModelScope.launch { store.setLockTimeout(seconds) }
+    }
+
+    fun setWidgetHideAmounts(hide: Boolean) {
+        viewModelScope.launch { store.setWidgetHideAmounts(hide) }
+    }
+
+    /** The lock prompt shouldn't treat its own PIN screen as "Orbi left the screen". */
+    val lock: AppLock get() = appLock
 }

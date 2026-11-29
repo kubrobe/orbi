@@ -1,6 +1,8 @@
 package com.kubrobe.orbi.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.runtime.LaunchedEffect
+import com.kubrobe.orbi.LaunchAction
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -74,6 +76,8 @@ import androidx.navigation.NavBackStackEntry
 import com.kubrobe.orbi.ui.add.AddTransactionScreen
 import com.kubrobe.orbi.ui.capture.CaptureSetupScreen
 import com.kubrobe.orbi.ui.importer.ImportScreen
+import com.kubrobe.orbi.ui.recurring.RecurringScreen
+import com.kubrobe.orbi.ui.goals.GoalsScreen
 import com.kubrobe.orbi.ui.review.ReviewScreen
 import com.kubrobe.orbi.ui.add.AddTransactionViewModel
 import com.kubrobe.orbi.ui.history.HistoryScreen
@@ -98,6 +102,8 @@ sealed class Route(val route: String) {
     data object Review : Route("review")
     data object Capture : Route("capture")
     data object Import : Route("import")
+    data object Recurring : Route("recurring")
+    data object Goals : Route("goals")
     data object Add : Route("add?${AddTransactionViewModel.ARG_TYPE}={${AddTransactionViewModel.ARG_TYPE}}") {
         fun create(type: TxType) = "add?${AddTransactionViewModel.ARG_TYPE}=${type.name}"
     }
@@ -116,7 +122,10 @@ private val topLevel = listOf(
 private const val BOTTOM_BAR_SPACE = 96 // dp of list padding so content never hides behind the bar
 
 @Composable
-fun OrbiAppUi() {
+fun OrbiAppUi(
+    launchAction: LaunchAction? = null,
+    onLaunchActionHandled: () -> Unit = {},
+) {
     val nav = rememberNavController()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -145,6 +154,16 @@ fun OrbiAppUi() {
     )
     val importedMessage = stringResource(R.string.import_done)
 
+    // Opened from the widget or a notification: go straight to the right screen (once).
+    LaunchedEffect(launchAction) {
+        when (launchAction) {
+            LaunchAction.ADD_EXPENSE -> nav.navigate(Route.Add.create(TxType.EXPENSE)) { launchSingleTop = true }
+            LaunchAction.RECURRING -> nav.navigate(Route.Recurring.route) { launchSingleTop = true }
+            null -> return@LaunchedEffect
+        }
+        onLaunchActionHandled()
+    }
+
     CompositionLocalProvider(LocalSnackbarHost provides snackbar) {
         OrbiBackground {
             NavHost(
@@ -162,6 +181,8 @@ fun OrbiAppUi() {
                         onOpenSettings = { nav.navigateTopLevel(Route.Settings) },
                         onOpenReview = { nav.navigate(Route.Review.route) },
                         onOpenCapture = { nav.navigate(Route.Capture.route) },
+                        onOpenRecurring = { nav.navigate(Route.Recurring.route) },
+                        onOpenGoals = { nav.navigate(Route.Goals.route) },
                     )
                 }
                 composable(Route.History.route) { HistoryScreen(contentPadding) }
@@ -172,6 +193,7 @@ fun OrbiAppUi() {
                         contentPadding = contentPadding,
                         onOpenCapture = { nav.navigate(Route.Capture.route) },
                         onOpenImport = { nav.navigate(Route.Import.route) },
+                        onOpenRecurring = { nav.navigate(Route.Recurring.route) },
                     )
                 }
                 // Detail screens slide in from the right (forward) and back out to the right.
@@ -184,6 +206,12 @@ fun OrbiAppUi() {
                 }
                 composable(Route.Capture.route, enterTransition = forwardIn, popExitTransition = backOut) {
                     CaptureSetupScreen(detailPadding, onBack = { nav.popBackStack() })
+                }
+                composable(Route.Goals.route, enterTransition = forwardIn, popExitTransition = backOut) {
+                    GoalsScreen(detailPadding, onBack = { nav.popBackStack() })
+                }
+                composable(Route.Recurring.route, enterTransition = forwardIn, popExitTransition = backOut) {
+                    RecurringScreen(detailPadding, onBack = { nav.popBackStack() })
                 }
                 composable(Route.Import.route, enterTransition = forwardIn, popExitTransition = backOut) {
                     ImportScreen(

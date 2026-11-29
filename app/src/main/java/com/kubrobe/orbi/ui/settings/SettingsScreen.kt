@@ -28,7 +28,18 @@ import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.rounded.Fingerprint
+import androidx.compose.material.icons.rounded.Autorenew
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import com.kubrobe.orbi.data.prefs.AppSettings
+import com.kubrobe.orbi.security.Biometrics
+import com.kubrobe.orbi.security.findFragmentActivity
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -73,6 +84,7 @@ fun SettingsScreen(
     contentPadding: PaddingValues,
     onOpenCapture: () -> Unit,
     onOpenImport: () -> Unit,
+    onOpenRecurring: () -> Unit,
     viewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -120,6 +132,10 @@ fun SettingsScreen(
         }
         item(key = "import") {
             LinkRow(Icons.Rounded.Description, stringResource(R.string.import_title), stringResource(R.string.settings_import_body), onOpenImport, Modifier.enterAnimation(1))
+        }
+
+        item(key = "recurring") {
+            LinkRow(Icons.Rounded.Autorenew, stringResource(R.string.recurring_title), stringResource(R.string.settings_recurring_body), onOpenRecurring, Modifier.enterAnimation(1))
         }
 
         item(key = "budget") {
@@ -204,8 +220,18 @@ fun SettingsScreen(
             }
         }
 
+        item(key = "security") {
+            SecuritySection(
+                enabled = settings.lockEnabled,
+                timeoutSec = settings.lockTimeoutSec,
+                widgetHide = settings.widgetHideAmounts,
+                viewModel = viewModel,
+                modifier = Modifier.enterAnimation(3),
+            )
+        }
+
         item(key = "language") {
-            SettingsSection(Icons.Rounded.Translate, stringResource(R.string.settings_language), Modifier.enterAnimation(3)) {
+            SettingsSection(Icons.Rounded.Translate, stringResource(R.string.settings_language), Modifier.enterAnimation(4)) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AppLanguage.entries.forEach { lang ->
                         GlassChip(
@@ -229,7 +255,7 @@ fun SettingsScreen(
         }
 
         item(key = "theme") {
-            SettingsSection(Icons.Rounded.DarkMode, stringResource(R.string.settings_theme), Modifier.enterAnimation(4)) {
+            SettingsSection(Icons.Rounded.DarkMode, stringResource(R.string.settings_theme), Modifier.enterAnimation(5)) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ThemeMode.entries.forEach { mode ->
                         GlassChip(
@@ -254,7 +280,7 @@ fun SettingsScreen(
         }
 
         item(key = "about") {
-            SettingsSection(Icons.Rounded.Lock, stringResource(R.string.settings_about), Modifier.enterAnimation(5)) {
+            SettingsSection(Icons.Rounded.Lock, stringResource(R.string.settings_about), Modifier.enterAnimation(6)) {
                 Text(stringResource(R.string.settings_privacy), style = MaterialTheme.typography.bodyMedium, color = g.textPrimary)
                 Spacer(Modifier.height(6.dp))
                 Text(
@@ -264,6 +290,103 @@ fun SettingsScreen(
                 )
             }
         }
+    }
+}
+
+/** Fingerprint lock: on/off (needs a successful check to turn on), when to ask again, widget privacy. */
+@Composable
+private fun SecuritySection(
+    enabled: Boolean,
+    timeoutSec: Int,
+    widgetHide: Boolean,
+    viewModel: SettingsViewModel,
+    modifier: Modifier = Modifier,
+) {
+    val g = LocalGlass.current
+    val context = LocalContext.current
+    val snackbar = LocalSnackbarHost.current
+    val scope = rememberCoroutineScope()
+    val msgNoLock = stringResource(R.string.lock_no_screen_lock)
+    val promptTitle = stringResource(R.string.lock_enable_prompt_title)
+    val promptSubtitle = stringResource(R.string.lock_prompt_subtitle)
+
+    val toggle: (Boolean) -> Unit = toggle@{ turnOn ->
+        if (!turnOn) {
+            viewModel.disableLock()
+            return@toggle
+        }
+        val activity = context.findFragmentActivity() ?: return@toggle
+        if (!Biometrics.isAvailable(context)) {
+            scope.launch { snackbar.showSnackbar(msgNoLock) }
+            return@toggle
+        }
+        Biometrics.authenticate(activity, promptTitle, promptSubtitle, viewModel.lock) { result ->
+            when (result) {
+                Biometrics.Result.Success -> viewModel.enableLock()
+                Biometrics.Result.Cancelled -> Unit
+                is Biometrics.Result.Error -> scope.launch { snackbar.showSnackbar(result.message.toString()) }
+            }
+        }
+    }
+
+    SettingsSection(Icons.Rounded.Fingerprint, stringResource(R.string.settings_security), modifier) {
+        SwitchRow(
+            title = stringResource(R.string.lock_setting),
+            body = stringResource(R.string.lock_setting_help),
+            checked = enabled,
+            onCheckedChange = toggle,
+        )
+        if (enabled) {
+            Spacer(Modifier.height(12.dp))
+            Text(stringResource(R.string.lock_after), style = MaterialTheme.typography.labelLarge, color = g.textSecondary)
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppSettings.LOCK_TIMEOUTS.forEach { sec ->
+                    GlassChip(
+                        label = when (sec) {
+                            0 -> stringResource(R.string.lock_after_now)
+                            in 1..59 -> stringResource(R.string.lock_after_seconds, sec)
+                            else -> stringResource(R.string.lock_after_minutes, sec / 60)
+                        },
+                        selected = sec == timeoutSec,
+                        onClick = { viewModel.setLockTimeout(sec) },
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            SwitchRow(
+                title = stringResource(R.string.widget_hide_setting),
+                body = stringResource(R.string.widget_hide_setting_help),
+                checked = widgetHide,
+                onCheckedChange = viewModel::setWidgetHideAmounts,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(R.string.lock_privacy_note), style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
+        }
+    }
+}
+
+@Composable
+private fun SwitchRow(title: String, body: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    val g = LocalGlass.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = g.textPrimary)
+            Text(body, style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
+        }
+        Spacer(Modifier.width(12.dp))
+        // The whole row is the toggle (bigger target); the switch itself only shows the state.
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            colors = SwitchDefaults.colors(checkedTrackColor = g.accent, checkedThumbColor = g.onAccent),
+        )
     }
 }
 

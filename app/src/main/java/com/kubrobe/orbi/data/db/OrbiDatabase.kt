@@ -12,8 +12,10 @@ import com.kubrobe.orbi.domain.CurrencyCode
     entities = [
         WalletEntity::class, CategoryEntity::class, TransactionEntity::class,
         CaptureEntity::class, CaptureRuleEntity::class,
+        RecurringEntity::class, RecurringDueEntity::class,
+        GoalEntity::class, GoalMoveEntity::class,
     ],
-    version = 2,
+    version = 4,
     exportSchema = true,
 )
 abstract class OrbiDatabase : RoomDatabase() {
@@ -21,12 +23,14 @@ abstract class OrbiDatabase : RoomDatabase() {
     abstract fun categoryDao(): CategoryDao
     abstract fun transactionDao(): TransactionDao
     abstract fun captureDao(): CaptureDao
+    abstract fun recurringDao(): RecurringDao
+    abstract fun goalDao(): GoalDao
 
     companion object {
         fun build(context: Context): OrbiDatabase =
             Room.databaseBuilder(context.applicationContext, OrbiDatabase::class.java, "orbi.db")
                 .addCallback(SeedCallback)
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
     }
 }
@@ -117,5 +121,54 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
         )
         db.execSQL("UPDATE categories SET sortOrder = 11 WHERE seedKey = 'other'")
         db.execSQL(Seed.ATTO_RULE_SQL)
+    }
+}
+
+/**
+ * v2 → v3 (Day 4): recurring payments and their waiting reminders.
+ * Column order, types, NOT NULL, foreign keys and indices match what Room generates for
+ * RecurringEntity / RecurringDueEntity (Room checks this when the database opens).
+ */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `recurring` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`title` TEXT NOT NULL, `walletId` INTEGER NOT NULL, `categoryId` INTEGER, `type` TEXT NOT NULL, " +
+                "`amountMinor` INTEGER NOT NULL, `currency` TEXT NOT NULL, `frequency` TEXT NOT NULL, " +
+                "`startEpochDay` INTEGER NOT NULL, `endEpochDay` INTEGER, `autoAdd` INTEGER NOT NULL, " +
+                "`nextIndex` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, " +
+                "FOREIGN KEY(`walletId`) REFERENCES `wallets`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , " +
+                "FOREIGN KEY(`categoryId`) REFERENCES `categories`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )"
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_recurring_walletId` ON `recurring` (`walletId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_recurring_categoryId` ON `recurring` (`categoryId`)")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `recurring_due` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`recurringId` INTEGER NOT NULL, `dueEpochDay` INTEGER NOT NULL, " +
+                "FOREIGN KEY(`recurringId`) REFERENCES `recurring`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )"
+        )
+        db.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_recurring_due_recurringId_dueEpochDay` " +
+                "ON `recurring_due` (`recurringId`, `dueEpochDay`)"
+        )
+    }
+}
+
+/** v3 → v4 (Day 4): savings goals and the money moved into them. Matches Room's generated schema. */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `goals` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`name` TEXT NOT NULL, `targetMinor` INTEGER NOT NULL, `currency` TEXT NOT NULL, " +
+                "`deadlineEpochDay` INTEGER, `iconKey` TEXT NOT NULL, `colorIndex` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)"
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `goal_moves` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`goalId` INTEGER NOT NULL, `walletId` INTEGER NOT NULL, `amountMinor` INTEGER NOT NULL, `occurredAt` INTEGER NOT NULL, " +
+                "FOREIGN KEY(`goalId`) REFERENCES `goals`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , " +
+                "FOREIGN KEY(`walletId`) REFERENCES `wallets`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )"
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_goal_moves_goalId` ON `goal_moves` (`goalId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_goal_moves_walletId` ON `goal_moves` (`walletId`)")
     }
 }

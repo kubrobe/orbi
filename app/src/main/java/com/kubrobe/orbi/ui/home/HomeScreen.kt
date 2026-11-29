@@ -21,6 +21,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Autorenew
+import androidx.compose.material.icons.rounded.Check
+import com.kubrobe.orbi.ui.goals.GoalItem
+import com.kubrobe.orbi.ui.goals.GoalRing
+import com.kubrobe.orbi.ui.goals.goalIcon
+import com.kubrobe.orbi.ui.goals.goalRingDescription
+import com.kubrobe.orbi.ui.goals.goalStatusLine
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Savings
@@ -81,10 +89,14 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenReview: () -> Unit,
     onOpenCapture: () -> Unit,
+    onOpenRecurring: () -> Unit,
+    onOpenGoals: () -> Unit,
     viewModel: HomeViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val pending by viewModel.pendingCount.collectAsStateWithLifecycle()
+    val due by viewModel.dueCount.collectAsStateWithLifecycle()
+    val goals by viewModel.goals.collectAsStateWithLifecycle()
     val introDismissed by viewModel.captureIntroDismissed.collectAsStateWithLifecycle()
     val g = LocalGlass.current
     val context = LocalContext.current
@@ -99,7 +111,7 @@ fun HomeScreen(
     ) {
         item(key = "header") { Greeting(Modifier.enterAnimation(0)) }
         item(key = "hero") {
-            BalanceHero(state, Modifier.enterAnimation(1))
+            BalanceHero(state, savedInGoals = goals.savedMain, modifier = Modifier.enterAnimation(1))
         }
         item(key = "budget") {
             val budget = state.budget
@@ -112,6 +124,17 @@ fun HomeScreen(
         if (pending > 0) {
             item(key = "review") {
                 ReviewCard(pending, onClick = onOpenReview, modifier = Modifier.animateItem())
+            }
+        }
+        if (due > 0) {
+            item(key = "due") {
+                InboxCard(
+                    icon = Icons.Rounded.Autorenew,
+                    title = pluralStringResource(R.plurals.recurring_due_count, due, due),
+                    body = stringResource(R.string.home_due_body),
+                    onClick = onOpenRecurring,
+                    modifier = Modifier.animateItem(),
+                )
             }
         }
         if (!hasAccess && !introDismissed && state.loaded) {
@@ -155,6 +178,24 @@ fun HomeScreen(
                 ) {
                     items(state.wallets, key = { it.wallet.id }) { w ->
                         WalletMiniCard(w, onClick = onOpenWallets)
+                    }
+                }
+            }
+        }
+        if (goals.loaded) {
+            item(key = "goalsHeader") {
+                SectionHeader(stringResource(R.string.goals_title), Modifier.enterAnimation(4)) {
+                    if (goals.items.isNotEmpty()) {
+                        TextButton(onClick = onOpenGoals) { Text(stringResource(R.string.home_see_all), color = g.accent) }
+                    }
+                }
+            }
+            item(key = "goals") {
+                if (goals.items.isEmpty()) {
+                    StartGoalCard(onClick = onOpenGoals, modifier = Modifier.enterAnimation(4))
+                } else {
+                    LazyRow(Modifier.enterAnimation(4), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(goals.items, key = { it.goal.goal.id }) { item -> GoalMiniCard(item, onClick = onOpenGoals) }
                     }
                 }
             }
@@ -214,7 +255,7 @@ private fun Greeting(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun BalanceHero(state: HomeUiState, modifier: Modifier = Modifier) {
+private fun BalanceHero(state: HomeUiState, savedInGoals: Long, modifier: Modifier = Modifier) {
     val g = LocalGlass.current
     val animatedTotal = animatedLong(state.totalMain)
     // Show the per-currency breakdown only when you actually hold more than one currency.
@@ -248,6 +289,15 @@ private fun BalanceHero(state: HomeUiState, modifier: Modifier = Modifier) {
                 Text(stringResource(R.string.home_spent_today), style = MaterialTheme.typography.labelMedium, color = g.textSecondary)
                 Spacer(Modifier.width(8.dp))
                 Text(money(state.spentTodayMain, state.mainCurrency), style = MaterialTheme.typography.labelLarge.tabular(), color = g.textPrimary)
+            }
+            if (savedInGoals > 0L) {
+                Spacer(Modifier.height(8.dp))
+                // Goal money is set aside: it's not in the total above, so say where it is.
+                Text(
+                    stringResource(R.string.home_in_goals, money(savedInGoals, state.mainCurrency)),
+                    style = MaterialTheme.typography.bodySmall.tabular(),
+                    color = g.textSecondary,
+                )
             }
             if (state.missingRates) {
                 Spacer(Modifier.height(10.dp))
@@ -335,15 +385,26 @@ private fun WalletMiniCard(item: WalletWithBalance, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ReviewCard(count: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun ReviewCard(count: Int, onClick: () -> Unit, modifier: Modifier = Modifier) =
+    InboxCard(
+        icon = Icons.Rounded.Inbox,
+        title = pluralStringResource(R.plurals.review_count, count, count),
+        body = stringResource(R.string.home_review_body),
+        onClick = onClick,
+        modifier = modifier,
+    )
+
+/** "Something is waiting for one tap" card: caught payments, due recurring payments. */
+@Composable
+private fun InboxCard(icon: ImageVector, title: String, body: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val g = LocalGlass.current
     GlassCard(modifier.fillMaxWidth(), onClick = onClick) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconBadge(Icons.Rounded.Inbox, g.accent)
+            IconBadge(icon, g.accent)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(pluralStringResource(R.plurals.review_count, count, count), style = MaterialTheme.typography.titleSmall, color = g.textPrimary)
-                Text(stringResource(R.string.home_review_body), style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
+                Text(title, style = MaterialTheme.typography.titleSmall, color = g.textPrimary)
+                Text(body, style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
             }
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = g.textSecondary)
         }
@@ -368,6 +429,52 @@ private fun CaptureIntroCard(onSetUp: () -> Unit, onDismiss: () -> Unit, modifie
             IconButton(onClick = onDismiss) {
                 Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close), tint = g.textSecondary)
             }
+        }
+    }
+}
+
+@Composable
+private fun GoalMiniCard(item: GoalItem, onClick: () -> Unit) {
+    val g = LocalGlass.current
+    val goal = item.goal.goal
+    val tint = accentFor(goal.colorIndex)
+    GlassCard(Modifier.width(200.dp), onClick = onClick) {
+        Column(Modifier.padding(16.dp)) {
+            GoalRing(
+                fraction = item.progress.fraction,
+                color = tint,
+                track = g.glassBorderTop,
+                icon = if (item.progress.reached) Icons.Rounded.Check else goalIcon(goal.iconKey),
+                description = goalRingDescription(item),
+                size = 48.dp,
+                stroke = 5.dp,
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(goal.name, style = MaterialTheme.typography.labelLarge, color = g.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                stringResource(R.string.goal_saved_of, money(item.progress.saved, goal.currency), money(goal.targetMinor, goal.currency)),
+                style = MaterialTheme.typography.bodySmall.tabular(),
+                color = g.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(goalStatusLine(item), style = MaterialTheme.typography.labelSmall, color = if (item.progress.overdue) g.expense else g.textSecondary, maxLines = 2)
+        }
+    }
+}
+
+@Composable
+private fun StartGoalCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val g = LocalGlass.current
+    GlassCard(modifier.fillMaxWidth(), onClick = onClick) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconBadge(Icons.Rounded.Savings, g.accent)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.home_goal_start_title), style = MaterialTheme.typography.titleSmall, color = g.textPrimary)
+                Text(stringResource(R.string.home_goal_start_body), style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
+            }
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = g.textSecondary)
         }
     }
 }

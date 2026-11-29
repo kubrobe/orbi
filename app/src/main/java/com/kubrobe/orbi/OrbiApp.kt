@@ -1,13 +1,21 @@
 package com.kubrobe.orbi
 
 import android.app.Application
+import android.util.Log
+import kotlinx.coroutines.CancellationException
 import com.kubrobe.orbi.capture.CaptureAccess
 import com.kubrobe.orbi.data.OrbiRepository
 import com.kubrobe.orbi.data.capture.CaptureRepository
 import com.kubrobe.orbi.data.capture.CaptureSettings
 import com.kubrobe.orbi.data.db.OrbiDatabase
+import com.kubrobe.orbi.data.goals.GoalRepository
 import com.kubrobe.orbi.data.prefs.SettingsStore
 import com.kubrobe.orbi.data.rates.RatesRepository
+import com.kubrobe.orbi.data.recurring.RecurringNotifier
+import com.kubrobe.orbi.data.recurring.RecurringRepository
+import com.kubrobe.orbi.data.recurring.RecurringScheduler
+import com.kubrobe.orbi.security.AppLock
+import com.kubrobe.orbi.widget.WidgetUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -21,9 +29,14 @@ class AppContainer(app: Application) {
     val rates: RatesRepository by lazy { RatesRepository(app) }
     val captureSettings: CaptureSettings by lazy { CaptureSettings(app) }
     val captureRepository: CaptureRepository by lazy { CaptureRepository(database, repository) }
+    val recurringRepository: RecurringRepository by lazy { RecurringRepository(database, repository) }
+    val goalRepository: GoalRepository by lazy { GoalRepository(database) }
 
     /** App-wide scope for small background jobs (rate refresh). Lives as long as the process. */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /** Fingerprint lock state (Day 4). Created eagerly so it starts reading settings at launch. */
+    val appLock: AppLock = AppLock(settings.settings, appScope)
 }
 
 class OrbiApp : Application() {
@@ -37,5 +50,20 @@ class OrbiApp : Application() {
         container.appScope.launch { container.rates.refreshIfStale() }
         // If the phone's battery manager disconnected the notification listener, reconnect it.
         CaptureAccess.requestRebind(this)
+        // Keep the home-screen widget in step with the data while Orbi's process runs.
+        WidgetUpdater.start(this, container.appScope, container.repository, container.settings, container.rates)
+        // Recurring payments: background schedule, plus an immediate catch-up when Orbi opens.
+        RecurringNotifier.createChannel(this)
+        RecurringScheduler.schedule(this)
+        container.appScope.launch {
+            try {
+                RecurringNotifier.notify(this@OrbiApp, container.recurringRepository.processDue())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Never crash at launch because of a bad row; the background job retries later.
+                Log.w("Orbi", "recurring catch-up failed", e)
+            }
+        }
     }
 }
