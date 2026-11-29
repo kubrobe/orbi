@@ -1,6 +1,7 @@
 package com.kubrobe.orbi.ui.add
 
 import androidx.compose.material.icons.rounded.DocumentScanner
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.foundation.layout.size
@@ -141,6 +142,26 @@ fun AddTransactionScreen(
     val cameraLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.TakePicture(),
     ) { ok -> if (ok) cameraUri?.let(viewModel::attachReceipt) }
+    var voiceMissing by remember { mutableStateOf(false) }
+    val voiceLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        val heard = result.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+        if (result.resultCode == android.app.Activity.RESULT_OK && heard != null) viewModel.onVoice(heard)
+    }
+    val speakPrompt = stringResource(R.string.voice_prompt)
+    val startVoice: (String) -> Unit = { tag ->
+        val intent = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, tag)
+            .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, speakPrompt)
+            .putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+        try {
+            voiceLauncher.launch(intent)
+        } catch (_: android.content.ActivityNotFoundException) {
+            voiceMissing = true
+        }
+    }
     val density = LocalDensity.current
 
     // The save moment: the amount shrinks and flies down into the wallet, the wallet pulses and its
@@ -296,6 +317,18 @@ fun AddTransactionScreen(
                 ),
                 modifier = Modifier.fillMaxWidth(),
             )
+
+            if (form.type != TxType.TOP_UP) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(R.string.voice_title), style = MaterialTheme.typography.labelLarge, color = g.textSecondary)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        GlassChip("O‘zbekcha", selected = false, onClick = { startVoice("uz-UZ") }, icon = Icons.Rounded.Mic)
+                        GlassChip("Русский", selected = false, onClick = { startVoice("ru-RU") }, icon = Icons.Rounded.Mic)
+                        GlassChip("English", selected = false, onClick = { startVoice("en-US") }, icon = Icons.Rounded.Mic)
+                    }
+                    if (voiceMissing) Text(stringResource(R.string.voice_missing), style = MaterialTheme.typography.bodySmall, color = g.expense)
+                }
+            }
 
             if (form.type == TxType.EXPENSE) {
                 ReceiptAttach(
