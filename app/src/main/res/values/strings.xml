@@ -397,7 +397,6 @@
     <string name="wallet_add_money">Add money to %1$s</string>
     <string name="keypad_hide">Hide keypad</string>
     <string name="keypad_show">Show keypad</string>
-    <string name="accent_gold">Gold</string>
     <string name="accent_ember">Ember</string>
     <string name="accent_sapphire">Sapphire</string>
     <string name="accent_emerald">Emerald</string>
