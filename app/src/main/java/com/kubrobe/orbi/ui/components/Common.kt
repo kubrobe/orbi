@@ -178,8 +178,8 @@ fun EmptyState(icon: ImageVector, title: String, body: String, modifier: Modifie
             Modifier.fillMaxWidth().padding(28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            IconBadge(icon, g.accent, size = 56.dp)
-            Spacer(Modifier.height(14.dp))
+            EmptyIllustration(icon)
+            Spacer(Modifier.height(8.dp))
             Text(title, style = MaterialTheme.typography.titleMedium, color = g.textPrimary)
             Spacer(Modifier.height(6.dp))
             Text(
