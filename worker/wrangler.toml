@@ -9,3 +9,8 @@ MODEL = "claude-haiku-5-5"
 # Secrets (never put these in this file):
 #   npx wrangler secret put ANTHROPIC_API_KEY
 #   npx wrangler secret put ORBI_TOKEN
+
+# Cloud backup storage. Create the bucket once with:  npx wrangler r2 bucket create orbi-backup
+[[r2_buckets]]
+binding = "BACKUP"
+bucket_name = "orbi-backup"

@@ -70,3 +70,59 @@ test("payment text cannot add lines to the prompt", () => {
   const p = buildCategorizePrompt("a b", ["Food"]);
   assert.match(p.user, /Payment text: a b$/);
 });
+
+// --- Cloud backup (R2) ---
+const fakeBucket = () => {
+  const store = new Map();
+  return {
+    store,
+    async put(key, data) { store.set(key, { data, uploaded: new Date("2026-11-29T12:00:00Z") }); },
+    async get(key) { const o = store.get(key); return o ? { body: o.data } : null; },
+    async head(key) { const o = store.get(key); return o ? { size: o.data.byteLength, uploaded: o.uploaded } : null; },
+  };
+};
+const backupFile = (size = 200) => {
+  const bytes = new Uint8Array(size);
+  bytes.set(new TextEncoder().encode("ORBI1"));
+  return bytes;
+};
+const put = (data, token = env.ORBI_TOKEN) =>
+  new Request("https://w.example/v1/backup", { method: "PUT", headers: { authorization: `Bearer ${token}` }, body: data });
+const get = (path, token = env.ORBI_TOKEN) =>
+  new Request(`https://w.example${path}`, { method: "GET", headers: token ? { authorization: `Bearer ${token}` } : {} });
+
+test("backup: upload, info and download round trip", async () => {
+  const e = { ...env, BACKUP: fakeBucket() };
+  assert.deepEqual(await (await handle(get("/v1/backup/info"), e)).json(), { exists: false });
+  assert.equal((await handle(get("/v1/backup"), e)).status, 404);
+  const file = backupFile();
+  assert.equal((await handle(put(file), e)).status, 200);
+  assert.deepEqual(await (await handle(get("/v1/backup/info"), e)).json(), { exists: true, size: 200, uploaded: "2026-11-29T12:00:00.000Z" });
+  const back = new Uint8Array(await (await handle(get("/v1/backup"), e)).arrayBuffer());
+  assert.deepEqual(back, file);
+});
+
+test("backup: needs the token, the bucket and a real backup file", async () => {
+  const e = { ...env, BACKUP: fakeBucket() };
+  assert.equal((await handle(put(backupFile(), "wrong"), e)).status, 401);
+  assert.equal((await handle(get("/v1/backup", null), e)).status, 401);
+  assert.equal((await handle(put(backupFile()), env)).status, 503);
+  assert.equal((await handle(put(new Uint8Array(200)), e)).status, 400); // no ORBI1 header
+  assert.equal((await handle(put(backupFile(10)), e)).status, 400); // too small
+  assert.equal(e.BACKUP.store.size, 0);
+});
+
+test("backup: oversize upload is refused", async () => {
+  const e = { ...env, BACKUP: fakeBucket() };
+  const r = new Request("https://w.example/v1/backup", {
+    method: "PUT",
+    headers: { authorization: `Bearer ${env.ORBI_TOKEN}`, "content-length": String(30 * 1024 * 1024) },
+    body: backupFile(),
+  });
+  assert.equal((await handle(r, e)).status, 413);
+});
+
+test("backup works without an Anthropic key (backup only setup)", async () => {
+  const e = { ORBI_TOKEN: env.ORBI_TOKEN, BACKUP: fakeBucket() };
+  assert.equal((await handle(put(backupFile()), e)).status, 200);
+});

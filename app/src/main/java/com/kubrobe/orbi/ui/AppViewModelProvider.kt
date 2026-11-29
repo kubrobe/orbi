@@ -41,7 +41,7 @@ object AppViewModelProvider {
         initializer { DebtsViewModel(orbi().container.debtRepository, orbi().container.settings, orbi().container.rates) }
         initializer { RatesViewModel(orbi().container.rates) }
         initializer { ChatViewModel(orbi(), orbi().container.repository, orbi().container.settings, orbi().container.rates, orbi().container.aiClient) }
-        initializer { BackupViewModel(orbi(), orbi().container.backupRepository) }
+        initializer { BackupViewModel(orbi(), orbi().container.backupRepository, orbi().container.cloudBackup) }
         initializer { SettingsViewModel(orbi().container.settings, orbi().container.rates, orbi().container.appLock) }
         initializer { GoalsViewModel(orbi().container.goalRepository, orbi().container.repository) }
         initializer { RecurringViewModel(orbi().container.recurringRepository, orbi().container.repository) }

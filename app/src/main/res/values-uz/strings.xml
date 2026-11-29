@@ -574,4 +574,15 @@
     <string name="chat_idea_cut">Nimani kamaytirsam bo‘ladi?</string>
     <string name="chat_hint">Savol bering</string>
     <string name="chat_send">Yuborish</string>
+    <string name="backup_cloud_title">Bulutli zaxira</string>
+    <string name="backup_cloud_body">Parol bilan himoyalangan zaxirangizning bitta nusxasini o‘zingizning Cloudflare xotirangizda saqlaydi. Yangi yuklash eskisini almashtiradi. Faqat qulflangan fayl yuboriladi.</string>
+    <string name="backup_cloud_checking">Bulut tekshirilmoqda…</string>
+    <string name="backup_cloud_not_set_up">Avval Sozlamalar > AI yordamchida proksi manzili va tokenni kiriting.</string>
+    <string name="backup_cloud_empty">Hali hech narsa yuklanmagan.</string>
+    <string name="backup_cloud_last">Oxirgi yuklash: %1$s</string>
+    <string name="backup_cloud_upload_button">Hozir yuklash</string>
+    <string name="backup_cloud_upload_title">Zaxirani yuklash</string>
+    <string name="backup_cloud_restore_button">Bulutdan tiklash</string>
+    <string name="backup_cloud_restore_title">Bulutdan tiklash</string>
+    <string name="backup_cloud_saved">Zaxira yuklandi</string>
 </resources>

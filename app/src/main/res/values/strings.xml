@@ -590,4 +590,15 @@
     <string name="chat_idea_cut">What could I cut back on?</string>
     <string name="chat_hint">Ask a question</string>
     <string name="chat_send">Send</string>
+    <string name="backup_cloud_title">Cloud backup</string>
+    <string name="backup_cloud_body">Keeps one copy of your password-protected backup in your own Cloudflare storage. Uploading replaces the old copy. Only the locked file is sent.</string>
+    <string name="backup_cloud_checking">Checking the cloud…</string>
+    <string name="backup_cloud_not_set_up">Add the proxy address and token in Settings > AI assistant first.</string>
+    <string name="backup_cloud_empty">Nothing uploaded yet.</string>
+    <string name="backup_cloud_last">Last upload: %1$s</string>
+    <string name="backup_cloud_upload_button">Upload now</string>
+    <string name="backup_cloud_upload_title">Upload backup</string>
+    <string name="backup_cloud_restore_button">Restore from cloud</string>
+    <string name="backup_cloud_restore_title">Restore from cloud</string>
+    <string name="backup_cloud_saved">Backup uploaded</string>
 </resources>

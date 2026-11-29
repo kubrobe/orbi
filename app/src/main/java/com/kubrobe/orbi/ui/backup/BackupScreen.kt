@@ -29,7 +29,15 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kubrobe.orbi.data.ai.AiProblem
+import com.kubrobe.orbi.ui.components.aiProblemRes
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -54,7 +62,7 @@ import com.kubrobe.orbi.ui.theme.LocalGlass
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-private enum class Step { NONE, BACKUP_PASSWORD, RESTORE_WARNING, RESTORE_PASSWORD }
+private enum class Step { NONE, BACKUP_PASSWORD, RESTORE_WARNING, RESTORE_PASSWORD, CLOUD_UPLOAD_PASSWORD, CLOUD_RESTORE_WARNING, CLOUD_RESTORE_PASSWORD }
 
 @Composable
 fun BackupScreen(
@@ -78,6 +86,10 @@ fun BackupScreen(
     val msgTooNew = stringResource(R.string.backup_error_too_new)
     val msgFailed = stringResource(R.string.backup_error_failed)
     val restoredTemplate = stringResource(R.string.backup_restored)
+    val msgCloudSaved = stringResource(R.string.backup_cloud_saved)
+    val cloudState by viewModel.cloudState.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { viewModel.refreshCloud() }
+    val problemTexts = AiProblem.entries.associateWith { stringResource(aiProblemRes(it)) }
 
     fun report(outcome: BackupOutcome) {
         busy = false
@@ -87,6 +99,8 @@ fun BackupScreen(
         val text = when (outcome) {
             BackupOutcome.BackupSaved -> msgBackupSaved
             BackupOutcome.CsvSaved -> msgCsvSaved
+            BackupOutcome.CloudUploaded -> msgCloudSaved
+            is BackupOutcome.CloudProblem -> problemTexts.getValue(outcome.problem)
             is BackupOutcome.Restored -> restoredTemplate.format(outcome.rows)
             is BackupOutcome.Failed -> when (outcome.reason) {
                 BackupException.Reason.NOT_A_BACKUP -> msgNotBackup
@@ -148,6 +162,15 @@ fun BackupScreen(
                 modifier = Modifier.enterAnimation(2),
             )
         }
+        item(key = "cloud") {
+            CloudCard(
+                state = cloudState,
+                enabled = !busy,
+                onUpload = { step = Step.CLOUD_UPLOAD_PASSWORD },
+                onRestore = { step = Step.CLOUD_RESTORE_WARNING },
+                modifier = Modifier.enterAnimation(3),
+            )
+        }
         item(key = "csv") {
             ActionCard(
                 icon = Icons.Rounded.TableChart,
@@ -200,7 +223,82 @@ fun BackupScreen(
                 }
             },
         )
+        Step.CLOUD_UPLOAD_PASSWORD -> PasswordDialog(
+            title = stringResource(R.string.backup_cloud_upload_title),
+            confirmField = true,
+            onDismiss = { step = Step.NONE },
+            onConfirm = { password ->
+                step = Step.NONE
+                pendingPassword = password
+                busy = true
+                viewModel.uploadToCloud(password, ::report)
+            },
+        )
+        Step.CLOUD_RESTORE_WARNING -> AlertDialog(
+            onDismissRequest = { step = Step.NONE },
+            title = { Text(stringResource(R.string.backup_cloud_restore_title)) },
+            text = { Text(stringResource(R.string.backup_restore_warning)) },
+            confirmButton = {
+                TextButton(onClick = { step = Step.CLOUD_RESTORE_PASSWORD }) {
+                    Text(stringResource(R.string.action_continue), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { step = Step.NONE }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+        Step.CLOUD_RESTORE_PASSWORD -> PasswordDialog(
+            title = stringResource(R.string.backup_cloud_restore_title),
+            confirmField = false,
+            onDismiss = { step = Step.NONE },
+            onConfirm = { password ->
+                step = Step.NONE
+                pendingPassword = password
+                busy = true
+                viewModel.restoreFromCloud(password, ::report)
+            },
+        )
         Step.NONE -> Unit
+    }
+}
+
+/** Upload to or restore from the single copy kept in the user's own cloud storage. */
+@Composable
+private fun CloudCard(
+    state: CloudState,
+    enabled: Boolean,
+    onUpload: () -> Unit,
+    onRestore: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val g = LocalGlass.current
+    val status = when (state) {
+        CloudState.Checking -> stringResource(R.string.backup_cloud_checking)
+        CloudState.NotSetUp -> stringResource(R.string.backup_cloud_not_set_up)
+        CloudState.Empty -> stringResource(R.string.backup_cloud_empty)
+        is CloudState.Has -> stringResource(R.string.backup_cloud_last, state.info.uploaded.take(16).replace('T', ' ') + " UTC")
+        is CloudState.Problem -> stringResource(aiProblemRes(state.problem))
+    }
+    val ready = enabled && state != CloudState.NotSetUp && state != CloudState.Checking
+    GlassCard(modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconBadge(Icons.Rounded.CloudUpload, g.accent, size = 40.dp)
+                Spacer(Modifier.width(12.dp))
+                Text(stringResource(R.string.backup_cloud_title), style = MaterialTheme.typography.titleSmall, color = g.textPrimary)
+            }
+            Text(stringResource(R.string.backup_cloud_body), style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
+            Text(status, style = MaterialTheme.typography.bodySmall, color = g.textPrimary, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            Button(
+                onClick = onUpload,
+                enabled = ready,
+                colors = ButtonDefaults.buttonColors(containerColor = g.accent, contentColor = g.onAccent),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.backup_cloud_upload_button)) }
+            androidx.compose.material3.OutlinedButton(
+                onClick = onRestore,
+                enabled = ready && state is CloudState.Has,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.backup_cloud_restore_button)) }
+        }
     }
 }
 

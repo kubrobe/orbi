@@ -586,4 +586,15 @@
     <string name="chat_idea_cut">Что можно сократить?</string>
     <string name="chat_hint">Задайте вопрос</string>
     <string name="chat_send">Отправить</string>
+    <string name="backup_cloud_title">Облачная копия</string>
+    <string name="backup_cloud_body">Хранит одну копию вашей защищённой паролем резервной копии в вашем собственном хранилище Cloudflare. Новая загрузка заменяет старую. Отправляется только зашифрованный файл.</string>
+    <string name="backup_cloud_checking">Проверяю облако…</string>
+    <string name="backup_cloud_not_set_up">Сначала укажите адрес прокси и токен в Настройки > ИИ-помощник.</string>
+    <string name="backup_cloud_empty">Пока ничего не загружено.</string>
+    <string name="backup_cloud_last">Последняя загрузка: %1$s</string>
+    <string name="backup_cloud_upload_button">Загрузить сейчас</string>
+    <string name="backup_cloud_upload_title">Загрузить копию</string>
+    <string name="backup_cloud_restore_button">Восстановить из облака</string>
+    <string name="backup_cloud_restore_title">Восстановить из облака</string>
+    <string name="backup_cloud_saved">Копия загружена</string>
 </resources>

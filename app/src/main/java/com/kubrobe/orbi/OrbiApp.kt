@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import com.kubrobe.orbi.data.planning.ReminderNotifier
 import com.kubrobe.orbi.data.backup.BackupRepository
+import com.kubrobe.orbi.data.backup.CloudBackupClient
 import com.kubrobe.orbi.data.ai.AiClient
 import com.kubrobe.orbi.data.planning.ReminderScheduler
 
@@ -51,6 +52,7 @@ class AppContainer(app: Application) {
     val debtRepository: DebtRepository by lazy { DebtRepository(database) }
     val backupRepository: BackupRepository by lazy { BackupRepository(database, settings, receiptStore) }
     val aiClient: AiClient by lazy { AiClient(settings) }
+    val cloudBackup: CloudBackupClient by lazy { CloudBackupClient(settings) }
 
     /** App-wide scope for small background jobs (rate refresh). Lives as long as the process. */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
