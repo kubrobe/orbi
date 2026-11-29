@@ -23,7 +23,7 @@ class GoalMathTest {
         // 1 000 001 left over 3 months -> 333 334 a month, never short.
         val p = GoalMath.progress(0, 1_000_001, LocalDate.parse("2027-02-28"), today)
         assertEquals(3, p.monthsLeft)
-        assertEquals(333_334, p.perMonth)
+        assertEquals(333_334L, p.perMonth)
     }
 
     @Test fun startedMonthCounts() {
@@ -36,7 +36,7 @@ class GoalMathTest {
         val p = GoalMath.progress(100, 1_000, LocalDate.parse("2026-11-01"), today)
         assertTrue(p.overdue)
         assertEquals(0, p.monthsLeft)
-        assertEquals(900, p.perMonth)
+        assertEquals(900L, p.perMonth)
     }
 
     @Test fun reachedGoal() {
