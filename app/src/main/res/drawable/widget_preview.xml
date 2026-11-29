@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Static picture of the widget for launchers that don't render a preview layout (Android 11 and below). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/widget_bg" />
+    <item
+        android:bottom="30dp"
+        android:left="16dp"
+        android:right="60dp"
+        android:top="40dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="6dp" />
+            <solid android:color="@color/widget_text" />
+        </shape>
+    </item>
+    <item
+        android:bottom="12dp"
+        android:left="16dp"
+        android:right="70dp"
+        android:top="72dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="12dp" />
+            <solid android:color="@color/widget_accent" />
+        </shape>
+    </item>
+</layer-list>
