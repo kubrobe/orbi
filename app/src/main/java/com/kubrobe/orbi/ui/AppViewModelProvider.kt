@@ -22,6 +22,7 @@ import com.kubrobe.orbi.ui.debts.DebtsViewModel
 import com.kubrobe.orbi.ui.rates.RatesViewModel
 import com.kubrobe.orbi.ui.wallets.WalletDetailViewModel
 import com.kubrobe.orbi.ui.backup.BackupViewModel
+import com.kubrobe.orbi.ui.chat.ChatViewModel
 
 object AppViewModelProvider {
     val Factory: ViewModelProvider.Factory = viewModelFactory {
@@ -29,7 +30,7 @@ object AppViewModelProvider {
             val c = orbi().container
             HomeViewModel(c.repository, c.settings, c.rates, c.captureRepository, c.captureSettings, c.recurringRepository, c.goalRepository)
         }
-        initializer { ReviewViewModel(orbi().container.captureRepository, orbi().container.repository) }
+        initializer { ReviewViewModel(orbi().container.captureRepository, orbi().container.repository, orbi().container.aiClient, orbi().container.settings) }
         initializer { CaptureSetupViewModel(orbi(), orbi().container.captureSettings) }
         initializer { ImportViewModel(orbi(), orbi().container.captureRepository, orbi().container.repository) }
         initializer { AddTransactionViewModel(createSavedStateHandle(), orbi().container.repository, orbi().container.receiptStore) }
@@ -39,6 +40,7 @@ object AppViewModelProvider {
         initializer { BudgetsViewModel(orbi().container.repository, orbi().container.categoryBudgetRepository, orbi().container.settings, orbi().container.rates) }
         initializer { DebtsViewModel(orbi().container.debtRepository, orbi().container.settings, orbi().container.rates) }
         initializer { RatesViewModel(orbi().container.rates) }
+        initializer { ChatViewModel(orbi(), orbi().container.repository, orbi().container.settings, orbi().container.rates, orbi().container.aiClient) }
         initializer { BackupViewModel(orbi(), orbi().container.backupRepository) }
         initializer { SettingsViewModel(orbi().container.settings, orbi().container.rates, orbi().container.appLock) }
         initializer { GoalsViewModel(orbi().container.goalRepository, orbi().container.repository) }

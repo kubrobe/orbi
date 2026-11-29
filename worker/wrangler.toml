@@ -1,0 +1,11 @@
+name = "orbi-ai"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+# Model used for both tasks. Change it here, no app update needed.
+MODEL = "claude-haiku-5-5"
+
+# Secrets (never put these in this file):
+#   npx wrangler secret put ANTHROPIC_API_KEY
+#   npx wrangler secret put ORBI_TOKEN

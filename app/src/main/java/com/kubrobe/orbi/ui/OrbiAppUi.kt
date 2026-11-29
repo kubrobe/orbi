@@ -122,6 +122,7 @@ import com.kubrobe.orbi.ui.budgets.BudgetsScreen
 import com.kubrobe.orbi.ui.debts.DebtsScreen
 import com.kubrobe.orbi.ui.rates.RatesScreen
 import com.kubrobe.orbi.ui.backup.BackupScreen
+import com.kubrobe.orbi.ui.chat.ChatScreen
 import com.kubrobe.orbi.ui.review.ReviewScreen
 import com.kubrobe.orbi.ui.add.AddTransactionViewModel
 import com.kubrobe.orbi.ui.history.HistoryScreen
@@ -152,6 +153,7 @@ sealed class Route(val route: String) {
     data object Debts : Route("debts")
     data object Rates : Route("rates")
     data object Backup : Route("backup")
+    data object Chat : Route("chat")
     data object WalletDetail : Route("wallet/{${WalletDetailViewModel.ARG_ID}}") {
         fun create(id: Long) = "wallet/$id"
     }
@@ -254,6 +256,7 @@ fun OrbiAppUi(
                         onOpenBudgets = { nav.navigate(Route.Budgets.route) },
                         onOpenDebts = { nav.navigate(Route.Debts.route) },
                         onOpenRates = { nav.navigate(Route.Rates.route) },
+                        onOpenChat = { nav.navigate(Route.Chat.route) },
                     )
                 }
                 composable(Route.History.route) {
@@ -306,6 +309,9 @@ fun OrbiAppUi(
                 }
                 composable(Route.Debts.route, enterTransition = forwardIn, popExitTransition = backOut) {
                     DebtsScreen(detailPadding, onBack = { nav.popBackStack() })
+                }
+                composable(Route.Chat.route, enterTransition = forwardIn, popExitTransition = backOut) {
+                    ChatScreen(detailPadding, onBack = { nav.popBackStack() }, onOpenSettings = { nav.navigateTopLevel(Route.Settings) })
                 }
                 composable(Route.Backup.route, enterTransition = forwardIn, popExitTransition = backOut) {
                     BackupScreen(detailPadding, onBack = { nav.popBackStack() })
