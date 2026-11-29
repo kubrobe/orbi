@@ -1,4 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="launch_background">#05161A</color>
+
+    <!-- Home-screen widget (dark). -->
+    <color name="widget_bg_top">#E60E3239</color>
+    <color name="widget_bg_bottom">#F005161A</color>
+    <color name="widget_border">#4DFFFFFF</color>
+    <color name="widget_text">#F1FFFD</color>
+    <color name="widget_text_secondary">#B4D6D2</color>
+    <color name="widget_accent">#2DD4BF</color>
+    <color name="widget_on_accent">#05161A</color>
+    <color name="widget_warning">#FDA4AF</color>
 </resources>

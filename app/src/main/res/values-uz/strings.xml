@@ -358,4 +358,7 @@
     <string name="home_in_goals">Maqsadlarda %1$s ajratilgan</string>
     <string name="home_goal_start_title">Jamg‘arma maqsadini boshlang</string>
     <string name="home_goal_start_body">Katta narsa uchun pul ajrating va har oy qancha jamg‘arish kerakligini ko‘ring.</string>
+    <string name="widget_name">Orbi balanslari</string>
+    <string name="widget_description">Hamyon balanslari, bugun xavfsiz sarflash summasi va tezkor + Xarajat tugmasi</string>
+    <string name="widget_over_by">%1$s ga oshdi</string>
 </resources>

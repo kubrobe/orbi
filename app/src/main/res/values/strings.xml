@@ -374,4 +374,7 @@
     <string name="home_in_goals">%1$s set aside in goals</string>
     <string name="home_goal_start_title">Start a savings goal</string>
     <string name="home_goal_start_body">Set money aside for something big and see how much to save each month.</string>
+    <string name="widget_name">Orbi balances</string>
+    <string name="widget_description">Wallet balances, safe to spend today and a quick + Expense button</string>
+    <string name="widget_over_by">Over by %1$s</string>
 </resources>

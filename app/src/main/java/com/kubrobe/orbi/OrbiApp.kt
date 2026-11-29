@@ -15,6 +15,7 @@ import com.kubrobe.orbi.data.recurring.RecurringNotifier
 import com.kubrobe.orbi.data.recurring.RecurringRepository
 import com.kubrobe.orbi.data.recurring.RecurringScheduler
 import com.kubrobe.orbi.security.AppLock
+import com.kubrobe.orbi.widget.WidgetUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -49,6 +50,8 @@ class OrbiApp : Application() {
         container.appScope.launch { container.rates.refreshIfStale() }
         // If the phone's battery manager disconnected the notification listener, reconnect it.
         CaptureAccess.requestRebind(this)
+        // Keep the home-screen widget in step with the data while Orbi's process runs.
+        WidgetUpdater.start(this, container.appScope, container.repository, container.settings, container.rates)
         // Recurring payments: background schedule, plus an immediate catch-up when Orbi opens.
         RecurringNotifier.createChannel(this)
         RecurringScheduler.schedule(this)

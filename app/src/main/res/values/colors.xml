@@ -2,4 +2,14 @@
 <resources>
     <color name="launch_background">#EAF6F5</color>
     <color name="ic_launcher_background">#062A2E</color>
+
+    <!-- Home-screen widget (light). Text on the glass meets 4.5:1. -->
+    <color name="widget_bg_top">#F2FFFFFF</color>
+    <color name="widget_bg_bottom">#E0E3F4F2</color>
+    <color name="widget_border">#FFFFFFFF</color>
+    <color name="widget_text">#062A2E</color>
+    <color name="widget_text_secondary">#3D5F62</color>
+    <color name="widget_accent">#0F766E</color>
+    <color name="widget_on_accent">#FFFFFF</color>
+    <color name="widget_warning">#BE123C</color>
 </resources>

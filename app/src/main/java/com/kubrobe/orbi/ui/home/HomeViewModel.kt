@@ -3,6 +3,7 @@ package com.kubrobe.orbi.ui.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kubrobe.orbi.data.OrbiRepository
+import com.kubrobe.orbi.data.OverviewMath
 import com.kubrobe.orbi.data.capture.CaptureRepository
 import com.kubrobe.orbi.data.capture.CaptureSettings
 import com.kubrobe.orbi.data.db.CategoryEntity
@@ -21,7 +22,6 @@ import com.kubrobe.orbi.domain.BudgetSummary
 import com.kubrobe.orbi.domain.CurrencyCode
 import com.kubrobe.orbi.domain.RateTable
 import com.kubrobe.orbi.domain.sumInto
-import com.kubrobe.orbi.ui.components.epochToLocalDate
 import com.kubrobe.orbi.ui.components.startMillis
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
@@ -127,33 +127,17 @@ class HomeViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
     private fun build(l: Lists, expenses: List<TransactionEntity>, txCount: Int, s: AppSettings, r: RateTable): HomeUiState {
-        val today = LocalDate.now()
-        val main = s.mainCurrency
-        val totals = r.sumInto(main, l.wallets.map { it.balanceMinor to it.wallet.currency })
-        val (todayRows, earlierRows) = expenses.partition { epochToLocalDate(it.occurredAt) == today }
-        val spentToday = r.sumInto(main, todayRows.map { it.amountMinor to it.currency })
-        val spentBefore = r.sumInto(main, earlierRows.map { it.amountMinor to it.currency })
-        val budgetMain = if (s.hasBudget) r.convert(s.budgetMinor, s.budgetCurrency, main) else null
-        val summary = budgetMain?.let {
-            BudgetMath.summary(
-                budget = it,
-                spentBeforeToday = spentBefore.total,
-                spentToday = spentToday.total,
-                period = BudgetMath.periodFor(today, s.budgetStartDay),
-                today = today,
-            )
-        }
+        val o = OverviewMath.compute(l.wallets, expenses, s, r, LocalDate.now())
         val allZero = l.wallets.all { it.wallet.initialBalanceMinor == 0L }
         return HomeUiState(
             loaded = true,
-            mainCurrency = main,
+            mainCurrency = s.mainCurrency,
             wallets = l.wallets,
-            totalMain = totals.total,
+            totalMain = o.totalMain,
             perCurrency = l.wallets.groupBy { it.wallet.currency }.mapValues { (_, v) -> v.sumOf { it.balanceMinor } },
-            spentTodayMain = spentToday.total,
-            budget = summary,
-            missingRates = totals.missingRates || spentToday.missingRates || spentBefore.missingRates ||
-                (s.hasBudget && budgetMain == null),
+            spentTodayMain = o.spentTodayMain,
+            budget = o.budget,
+            missingRates = o.missingRates,
             recent = l.recent,
             categoriesById = l.categories.associateBy { it.id },
             walletsById = l.allWallets.associateBy { it.id },

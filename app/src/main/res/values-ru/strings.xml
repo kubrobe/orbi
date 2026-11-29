@@ -368,4 +368,7 @@
     <string name="home_in_goals">%1$s отложено в целях</string>
     <string name="home_goal_start_title">Начните копить на цель</string>
     <string name="home_goal_start_body">Откладывайте на что-то большое и смотрите, сколько копить в месяц.</string>
+    <string name="widget_name">Балансы Orbi</string>
+    <string name="widget_description">Балансы кошельков, сколько можно потратить сегодня и кнопка + Расход</string>
+    <string name="widget_over_by">Превышено на %1$s</string>
 </resources>
