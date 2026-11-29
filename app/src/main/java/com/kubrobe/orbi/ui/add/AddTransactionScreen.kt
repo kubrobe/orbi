@@ -21,6 +21,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -152,6 +154,8 @@ fun AddTransactionScreen(
     LaunchedEffect(form.error) { if (form.error != null) haptics.reject() }
 
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
+    // The keypad can fold away so the whole category list stays reachable; the Save button never moves.
+    var keypadOpen by rememberSaveable { mutableStateOf(true) }
 
     Column(
         Modifier
@@ -203,7 +207,7 @@ fun AddTransactionScreen(
                     scaleX = 1f - 0.75f * p
                     scaleY = 1f - 0.75f * p
                     alpha = 1f - p * p
-                },
+                }.clickable(onClickLabel = stringResource(R.string.keypad_show)) { if (!keypadOpen) { haptics.tick(); keypadOpen = true } },
             )
 
             AnimatedVisibility(visible = form.error != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
@@ -232,7 +236,11 @@ fun AddTransactionScreen(
             AnimatedVisibility(visible = form.type == TxType.EXPENSE) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(stringResource(R.string.field_category), style = MaterialTheme.typography.labelLarge, color = g.textSecondary)
-                    CategoryGrid(state.categories, form.categoryId, viewModel::onCategory)
+                    CategoryGrid(state.categories, form.categoryId) { id ->
+                        // Amount is usually typed first: once there is one, fold the keypad away so the choice is visible.
+                        if (form.amountText.isNotEmpty()) keypadOpen = false
+                        viewModel.onCategory(id)
+                    }
                 }
             }
 
@@ -282,14 +290,21 @@ fun AddTransactionScreen(
         }
 
         // Fixed bottom: keypad + save
-        Keypad(
-            allowDecimal = state.currency.decimals > 0,
-            onKey = { key ->
-                haptics.tap()
-                viewModel.onKey(key)
-            },
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
+        KeypadToggle(open = keypadOpen, onClick = { haptics.tick(); keypadOpen = !keypadOpen })
+        AnimatedVisibility(
+            visible = keypadOpen,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically(),
+        ) {
+            Keypad(
+                allowDecimal = state.currency.decimals > 0,
+                onKey = { key ->
+                    haptics.tap()
+                    viewModel.onKey(key)
+                },
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+        }
         SaveButton(
             saving = form.saving,
             done = saved,
@@ -403,18 +418,44 @@ private fun Keypad(allowDecimal: Boolean, onKey: (Char) -> Unit, modifier: Modif
         listOf('7', '8', '9'),
         listOf(if (allowDecimal) '.' else ' ', '0', '⌫'),
     )
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         keys.forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 row.forEach { key ->
                     if (key == ' ') {
-                        Spacer(Modifier.weight(1f).height(52.dp))
+                        Spacer(Modifier.weight(1f).height(48.dp))
                     } else {
                         KeypadKey(key, onKey, Modifier.weight(1f))
                     }
                 }
             }
         }
+    }
+}
+
+/** Thin bar above the keypad: fold it away to see more of the form, bring it back with one tap. */
+@Composable
+private fun KeypadToggle(open: Boolean, onClick: () -> Unit) {
+    val g = LocalGlass.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClick = onClick),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            if (open) Icons.Rounded.KeyboardArrowDown else Icons.Rounded.KeyboardArrowUp,
+            contentDescription = null,
+            tint = g.textSecondary,
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            stringResource(if (open) R.string.keypad_hide else R.string.keypad_show),
+            style = MaterialTheme.typography.labelLarge,
+            color = g.textSecondary,
+        )
     }
 }
 
@@ -427,7 +468,7 @@ private fun KeypadKey(key: Char, onKey: (Char) -> Unit, modifier: Modifier = Mod
         else -> key.toString()
     }
     GlassCard(
-        modifier = modifier.height(52.dp).semantics { contentDescription = description },
+        modifier = modifier.height(48.dp).semantics { contentDescription = description },
         shape = GlassShapeSmall,
         onClick = { onKey(key) },
     ) {

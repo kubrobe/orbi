@@ -389,4 +389,6 @@
     <string name="topup_source_other">Другое</string>
     <string name="field_topup_source">Откуда</string>
     <string name="wallet_add_money">Пополнить: %1$s</string>
+    <string name="keypad_hide">Скрыть клавиатуру</string>
+    <string name="keypad_show">Показать клавиатуру</string>
 </resources>
