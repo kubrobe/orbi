@@ -4,7 +4,8 @@
 
     <!-- INTERNET: official exchange rates from cbu.uz (HTTPS only).
          Auto-capture uses Notification access (granted by the user in system settings), NOT SMS.
-         Later days add: USE_BIOMETRIC, CAMERA, RECORD_AUDIO. -->
+         USE_BIOMETRIC comes from the androidx.biometric library (fingerprint lock, Day 4).
+         Later days add: CAMERA, RECORD_AUDIO. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Lets Orbi ask once to be excluded from battery optimization, so capture keeps working. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />

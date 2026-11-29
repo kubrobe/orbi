@@ -238,4 +238,25 @@
         <item quantity="one">%1$d payment to review</item>
         <item quantity="other">%1$d payments to review</item>
     </plurals>
+
+    <!-- Day 4: fingerprint lock -->
+    <string name="settings_security">Security</string>
+    <string name="lock_setting">Fingerprint lock</string>
+    <string name="lock_setting_help">Ask for your fingerprint or the phone’s PIN before showing Orbi.</string>
+    <string name="lock_after">Lock again after Orbi is closed for</string>
+    <string name="lock_after_now">Immediately</string>
+    <string name="lock_after_seconds">%1$d s</string>
+    <string name="lock_after_minutes">%1$d min</string>
+    <string name="widget_hide_setting">Hide amounts on the widget</string>
+    <string name="widget_hide_setting_help">The home-screen widget shows •••• instead of your balances.</string>
+    <string name="lock_privacy_note">While the lock is on, Orbi is blank in Recent apps and screenshots are blocked.</string>
+    <string name="lock_no_screen_lock">Set up a screen lock (PIN, pattern or fingerprint) in your phone’s settings first.</string>
+    <string name="lock_enable_prompt_title">Turn on fingerprint lock</string>
+    <string name="lock_prompt_title">Unlock Orbi</string>
+    <string name="lock_prompt_subtitle">Use your fingerprint or the phone’s PIN</string>
+    <string name="lock_title">Orbi is locked</string>
+    <string name="lock_body">Your balances are hidden until you unlock.</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_screen_lock_removed">This phone no longer has a screen lock, so Orbi can’t check it’s you. Turn Orbi’s lock off to continue, or add a screen lock in the phone’s settings.</string>
+    <string name="lock_turn_off_continue">Turn off lock and continue</string>
 </resources>

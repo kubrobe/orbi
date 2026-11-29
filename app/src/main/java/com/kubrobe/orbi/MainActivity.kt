@@ -1,33 +1,119 @@
 package com.kubrobe.orbi
 
+import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import com.kubrobe.orbi.data.prefs.AppSettings
 import com.kubrobe.orbi.data.prefs.ThemeMode
+import com.kubrobe.orbi.security.LockState
 import com.kubrobe.orbi.ui.OrbiAppUi
+import com.kubrobe.orbi.ui.lock.LockScreen
+import com.kubrobe.orbi.ui.theme.OrbiBackground
 import com.kubrobe.orbi.ui.theme.OrbiTheme
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+
+/** Screens other parts of Android (widget, notifications) can ask Orbi to open. */
+enum class LaunchAction { ADD_EXPENSE, RECURRING }
 
 // AppCompatActivity (not ComponentActivity) so the per-app language API works on all Android versions.
+// It is also a FragmentActivity, which BiometricPrompt needs.
 class MainActivity : AppCompatActivity() {
+
+    /** Set from the launching intent; OrbiAppUi navigates once and clears it. */
+    private val launchAction = MutableStateFlow<LaunchAction?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val settingsStore = (application as OrbiApp).container.settings
+        val container = (application as OrbiApp).container
+        val settingsStore = container.settings
+        val lock = container.appLock
+        if (savedInstanceState == null) launchAction.value = parseAction(intent)
+
+        // While the lock is on: blank preview in Recent apps and no screenshots.
+        lifecycleScope.launch {
+            settingsStore.settings.map { it.lockEnabled }.distinctUntilChanged().collect { secure ->
+                if (secure) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(!secure)
+            }
+        }
+
         setContent {
             val settings by settingsStore.settings.collectAsStateWithLifecycle(initialValue = AppSettings())
+            val lockState by lock.state.collectAsStateWithLifecycle()
+            val action by launchAction.collectAsStateWithLifecycle()
             val dark = when (settings.themeMode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
             OrbiTheme(darkTheme = dark) {
-                OrbiAppUi()
+                when (lockState) {
+                    // Settings not read yet: plain background, never a flash of balances.
+                    LockState.CHECKING -> OrbiBackground {}
+                    else -> Box {
+                        val locked = lockState == LockState.LOCKED
+                        // The app stays composed under the lock so navigation isn't lost,
+                        // but TalkBack can't read it while locked.
+                        Box(if (locked) Modifier.clearAndSetSemantics {} else Modifier) {
+                            OrbiAppUi(
+                                launchAction = if (locked) null else action,
+                                onLaunchActionHandled = { launchAction.value = null },
+                            )
+                        }
+                        if (locked) {
+                            LockScreen(lock, onNoScreenLock = {
+                                lifecycleScope.launch { settingsStore.setLockEnabled(false) }
+                            })
+                        }
+                    }
+                }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        parseAction(intent)?.let { launchAction.value = it }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        (application as OrbiApp).container.appLock.onReturnedToScreen()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) (application as OrbiApp).container.appLock.onLeftScreen()
+    }
+
+    /** Only known values are accepted; anything else opens Orbi normally. */
+    private fun parseAction(intent: Intent?): LaunchAction? {
+        val raw = intent?.getStringExtra(EXTRA_ACTION) ?: return null
+        return LaunchAction.entries.firstOrNull { it.name == raw }
+    }
+
+    companion object {
+        const val EXTRA_ACTION = "com.kubrobe.orbi.action"
+
+        fun intentFor(context: android.content.Context, action: LaunchAction): Intent =
+            Intent(context, MainActivity::class.java)
+                .putExtra(EXTRA_ACTION, action.name)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
     }
 }

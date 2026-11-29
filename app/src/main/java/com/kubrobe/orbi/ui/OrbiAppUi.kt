@@ -1,6 +1,8 @@
 package com.kubrobe.orbi.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.runtime.LaunchedEffect
+import com.kubrobe.orbi.LaunchAction
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -116,7 +118,10 @@ private val topLevel = listOf(
 private const val BOTTOM_BAR_SPACE = 96 // dp of list padding so content never hides behind the bar
 
 @Composable
-fun OrbiAppUi() {
+fun OrbiAppUi(
+    launchAction: LaunchAction? = null,
+    onLaunchActionHandled: () -> Unit = {},
+) {
     val nav = rememberNavController()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -144,6 +149,16 @@ fun OrbiAppUi() {
         bottom = navBar.calculateBottomPadding() + 24.dp,
     )
     val importedMessage = stringResource(R.string.import_done)
+
+    // Opened from the widget or a notification: go straight to the right screen (once).
+    LaunchedEffect(launchAction) {
+        when (launchAction) {
+            LaunchAction.ADD_EXPENSE -> nav.navigate(Route.Add.create(TxType.EXPENSE)) { launchSingleTop = true }
+            LaunchAction.RECURRING -> Unit
+            null -> return@LaunchedEffect
+        }
+        onLaunchActionHandled()
+    }
 
     CompositionLocalProvider(LocalSnackbarHost provides snackbar) {
         OrbiBackground {

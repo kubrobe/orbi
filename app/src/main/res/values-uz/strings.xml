@@ -222,4 +222,25 @@
         <item quantity="one">%1$d ta to‘lov tekshirilishi kerak</item>
         <item quantity="other">%1$d ta to‘lov tekshirilishi kerak</item>
     </plurals>
+
+    <!-- Day 4: fingerprint lock -->
+    <string name="settings_security">Xavfsizlik</string>
+    <string name="lock_setting">Barmoq izi bilan qulflash</string>
+    <string name="lock_setting_help">Orbi ochilishidan oldin barmoq izi yoki telefon PIN-kodi so‘raladi.</string>
+    <string name="lock_after">Orbi yopilgandan keyin qancha vaqtda qulflansin</string>
+    <string name="lock_after_now">Darhol</string>
+    <string name="lock_after_seconds">%1$d soniya</string>
+    <string name="lock_after_minutes">%1$d daqiqa</string>
+    <string name="widget_hide_setting">Vidjetda summalarni yashirish</string>
+    <string name="widget_hide_setting_help">Bosh ekrandagi vidjet balanslar o‘rniga •••• ko‘rsatadi.</string>
+    <string name="lock_privacy_note">Qulf yoqilganda Orbi so‘nggi ilovalar ro‘yxatida bo‘sh ko‘rinadi va skrinshot olib bo‘lmaydi.</string>
+    <string name="lock_no_screen_lock">Avval telefon sozlamalarida ekran qulfini (PIN, chizma yoki barmoq izi) o‘rnating.</string>
+    <string name="lock_enable_prompt_title">Barmoq izi qulfini yoqish</string>
+    <string name="lock_prompt_title">Orbi qulfini ochish</string>
+    <string name="lock_prompt_subtitle">Barmoq izi yoki telefon PIN-kodidan foydalaning</string>
+    <string name="lock_title">Orbi qulflangan</string>
+    <string name="lock_body">Qulfni ochmaguningizcha balanslar yashirin turadi.</string>
+    <string name="lock_unlock">Qulfni ochish</string>
+    <string name="lock_screen_lock_removed">Bu telefonda endi ekran qulfi yo‘q, shuning uchun Orbi siz ekanligingizni tekshira olmaydi. Davom etish uchun Orbi qulfini o‘chiring yoki telefon sozlamalarida ekran qulfini qo‘shing.</string>
+    <string name="lock_turn_off_continue">Qulfni o‘chirib davom etish</string>
 </resources>

@@ -28,7 +28,7 @@ object AppViewModelProvider {
         initializer { AddTransactionViewModel(createSavedStateHandle(), orbi().container.repository) }
         initializer { HistoryViewModel(orbi().container.repository) }
         initializer { WalletsViewModel(orbi().container.repository) }
-        initializer { SettingsViewModel(orbi().container.settings, orbi().container.rates) }
+        initializer { SettingsViewModel(orbi().container.settings, orbi().container.rates, orbi().container.appLock) }
         initializer { StatsViewModel(orbi().container.repository, orbi().container.settings, orbi().container.rates) }
     }
 }

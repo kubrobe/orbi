@@ -8,6 +8,7 @@ import com.kubrobe.orbi.data.capture.CaptureSettings
 import com.kubrobe.orbi.data.db.OrbiDatabase
 import com.kubrobe.orbi.data.prefs.SettingsStore
 import com.kubrobe.orbi.data.rates.RatesRepository
+import com.kubrobe.orbi.security.AppLock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -24,6 +25,9 @@ class AppContainer(app: Application) {
 
     /** App-wide scope for small background jobs (rate refresh). Lives as long as the process. */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /** Fingerprint lock state (Day 4). Created eagerly so it starts reading settings at launch. */
+    val appLock: AppLock = AppLock(settings.settings, appScope)
 }
 
 class OrbiApp : Application() {

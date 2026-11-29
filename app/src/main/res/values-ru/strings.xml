@@ -226,4 +226,25 @@
         <item quantity="many">%1$d платежей на проверку</item>
         <item quantity="other">%1$d платежа на проверку</item>
     </plurals>
+
+    <!-- Day 4: fingerprint lock -->
+    <string name="settings_security">Безопасность</string>
+    <string name="lock_setting">Вход по отпечатку</string>
+    <string name="lock_setting_help">Перед открытием Orbi спрашивать отпечаток пальца или PIN-код телефона.</string>
+    <string name="lock_after">Блокировать снова, если Orbi закрыт дольше</string>
+    <string name="lock_after_now">Сразу</string>
+    <string name="lock_after_seconds">%1$d с</string>
+    <string name="lock_after_minutes">%1$d мин</string>
+    <string name="widget_hide_setting">Скрывать суммы на виджете</string>
+    <string name="widget_hide_setting_help">Виджет на главном экране показывает •••• вместо балансов.</string>
+    <string name="lock_privacy_note">Пока блокировка включена, Orbi пустой в списке недавних приложений, а скриншоты запрещены.</string>
+    <string name="lock_no_screen_lock">Сначала включите блокировку экрана (PIN, графический ключ или отпечаток) в настройках телефона.</string>
+    <string name="lock_enable_prompt_title">Включить вход по отпечатку</string>
+    <string name="lock_prompt_title">Разблокировать Orbi</string>
+    <string name="lock_prompt_subtitle">Используйте отпечаток пальца или PIN-код телефона</string>
+    <string name="lock_title">Orbi заблокирован</string>
+    <string name="lock_body">Балансы скрыты, пока вы не разблокируете приложение.</string>
+    <string name="lock_unlock">Разблокировать</string>
+    <string name="lock_screen_lock_removed">На этом телефоне больше нет блокировки экрана, поэтому Orbi не может проверить, что это вы. Выключите блокировку Orbi, чтобы продолжить, или включите блокировку экрана в настройках телефона.</string>
+    <string name="lock_turn_off_continue">Выключить блокировку и продолжить</string>
 </resources>
