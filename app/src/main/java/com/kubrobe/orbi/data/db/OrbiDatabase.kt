@@ -14,8 +14,9 @@ import com.kubrobe.orbi.domain.CurrencyCode
         CaptureEntity::class, CaptureRuleEntity::class,
         RecurringEntity::class, RecurringDueEntity::class,
         GoalEntity::class, GoalMoveEntity::class,
+        CategoryBudgetEntity::class, TransferEntity::class, DebtEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 abstract class OrbiDatabase : RoomDatabase() {
@@ -25,13 +26,16 @@ abstract class OrbiDatabase : RoomDatabase() {
     abstract fun captureDao(): CaptureDao
     abstract fun recurringDao(): RecurringDao
     abstract fun goalDao(): GoalDao
+    abstract fun categoryBudgetDao(): CategoryBudgetDao
+    abstract fun transferDao(): TransferDao
+    abstract fun debtDao(): DebtDao
 
     companion object {
         fun build(context: Context): OrbiDatabase =
             Room.databaseBuilder(context.applicationContext, OrbiDatabase::class.java, "orbi.db")
                 .openHelperFactory(DatabaseEncryption.factory(context.applicationContext))
                 .addCallback(SeedCallback)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                 .build()
     }
 }
@@ -178,5 +182,31 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
 val MIGRATION_4_5 = object : Migration(4, 5) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE `transactions` ADD COLUMN `topUpSource` TEXT")
+    }
+}
+
+/** v5 → v6 (round 3): category budgets, wallet-to-wallet transfers, debts. Matches Room's generated schema. */
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `category_budgets` (`categoryId` INTEGER NOT NULL, `limitMinor` INTEGER NOT NULL, " +
+                "`currency` TEXT NOT NULL, PRIMARY KEY(`categoryId`), " +
+                "FOREIGN KEY(`categoryId`) REFERENCES `categories`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )"
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `transfers` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`fromWalletId` INTEGER NOT NULL, `toWalletId` INTEGER NOT NULL, `fromAmountMinor` INTEGER NOT NULL, " +
+                "`toAmountMinor` INTEGER NOT NULL, `note` TEXT, `occurredAt` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, " +
+                "FOREIGN KEY(`fromWalletId`) REFERENCES `wallets`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , " +
+                "FOREIGN KEY(`toWalletId`) REFERENCES `wallets`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )"
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_transfers_fromWalletId` ON `transfers` (`fromWalletId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_transfers_toWalletId` ON `transfers` (`toWalletId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_transfers_occurredAt` ON `transfers` (`occurredAt`)")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `debts` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `person` TEXT NOT NULL, " +
+                "`direction` TEXT NOT NULL, `amountMinor` INTEGER NOT NULL, `paidMinor` INTEGER NOT NULL, `currency` TEXT NOT NULL, " +
+                "`note` TEXT, `dueEpochDay` INTEGER, `createdAt` INTEGER NOT NULL)"
+        )
     }
 }

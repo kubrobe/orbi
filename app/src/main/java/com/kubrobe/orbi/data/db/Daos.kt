@@ -17,6 +17,12 @@ interface WalletDao {
         ), 0) - COALESCE((
             SELECT SUM(m.amountMinor) FROM goal_moves m
             WHERE m.walletId = w.id AND m.occurredAt >= w.initialBalanceAt
+        ), 0) - COALESCE((
+            SELECT SUM(x.fromAmountMinor) FROM transfers x
+            WHERE x.fromWalletId = w.id AND x.occurredAt >= w.initialBalanceAt
+        ), 0) + COALESCE((
+            SELECT SUM(x.toAmountMinor) FROM transfers x
+            WHERE x.toWalletId = w.id AND x.occurredAt >= w.initialBalanceAt
         ), 0) AS balanceMinor
         FROM wallets w
         WHERE w.archived = 0
@@ -40,6 +46,12 @@ interface WalletDao {
         ), 0) - COALESCE((
             SELECT SUM(m.amountMinor) FROM goal_moves m
             WHERE m.walletId = w.id AND m.occurredAt >= w.initialBalanceAt
+        ), 0) - COALESCE((
+            SELECT SUM(x.fromAmountMinor) FROM transfers x
+            WHERE x.fromWalletId = w.id AND x.occurredAt >= w.initialBalanceAt
+        ), 0) + COALESCE((
+            SELECT SUM(x.toAmountMinor) FROM transfers x
+            WHERE x.toWalletId = w.id AND x.occurredAt >= w.initialBalanceAt
         ), 0)
         FROM wallets w WHERE w.id = :id
         """
@@ -250,3 +262,57 @@ interface GoalDao {
 }
 
 data class WalletShare(val walletId: Long, val amountMinor: Long)
+
+@Dao
+interface CategoryBudgetDao {
+    @Query("SELECT * FROM category_budgets")
+    fun observeAll(): Flow<List<CategoryBudgetEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(budget: CategoryBudgetEntity)
+
+    @Query("DELETE FROM category_budgets WHERE categoryId = :categoryId")
+    suspend fun delete(categoryId: Long)
+
+    @Query("SELECT * FROM category_budgets WHERE categoryId = :categoryId")
+    suspend fun get(categoryId: Long): CategoryBudgetEntity?
+}
+
+@Dao
+interface TransferDao {
+    @Query("SELECT * FROM transfers ORDER BY occurredAt DESC, id DESC")
+    fun observeAll(): Flow<List<TransferEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insert(transfer: TransferEntity): Long
+
+    @Query("SELECT COUNT(*) FROM transfers WHERE fromWalletId = :walletId OR toWalletId = :walletId")
+    suspend fun countForWallet(walletId: Long): Int
+
+    @Query("SELECT * FROM transfers WHERE id = :id")
+    suspend fun getById(id: Long): TransferEntity?
+
+    @Query("DELETE FROM transfers WHERE id = :id")
+    suspend fun deleteById(id: Long)
+}
+
+@Dao
+interface DebtDao {
+    @Query("SELECT * FROM debts ORDER BY (paidMinor >= amountMinor), COALESCE(dueEpochDay, 9223372036854775807), id DESC")
+    fun observeAll(): Flow<List<DebtEntity>>
+
+    @Query("SELECT * FROM debts WHERE paidMinor < amountMinor AND dueEpochDay IS NOT NULL AND dueEpochDay <= :epochDay")
+    suspend fun dueOnOrBefore(epochDay: Long): List<DebtEntity>
+
+    @Query("SELECT * FROM debts WHERE id = :id")
+    suspend fun getById(id: Long): DebtEntity?
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insert(debt: DebtEntity): Long
+
+    @Update
+    suspend fun update(debt: DebtEntity)
+
+    @Query("DELETE FROM debts WHERE id = :id")
+    suspend fun deleteById(id: Long)
+}

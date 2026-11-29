@@ -113,6 +113,9 @@ import com.kubrobe.orbi.ui.capture.CaptureSetupScreen
 import com.kubrobe.orbi.ui.importer.ImportScreen
 import com.kubrobe.orbi.ui.recurring.RecurringScreen
 import com.kubrobe.orbi.ui.goals.GoalsScreen
+import com.kubrobe.orbi.ui.budgets.BudgetsScreen
+import com.kubrobe.orbi.ui.debts.DebtsScreen
+import com.kubrobe.orbi.ui.rates.RatesScreen
 import com.kubrobe.orbi.ui.review.ReviewScreen
 import com.kubrobe.orbi.ui.add.AddTransactionViewModel
 import com.kubrobe.orbi.ui.history.HistoryScreen
@@ -139,6 +142,9 @@ sealed class Route(val route: String) {
     data object Import : Route("import")
     data object Recurring : Route("recurring")
     data object Goals : Route("goals")
+    data object Budgets : Route("budgets")
+    data object Debts : Route("debts")
+    data object Rates : Route("rates")
     data object Add : Route("add?${AddTransactionViewModel.ARG_TYPE}={${AddTransactionViewModel.ARG_TYPE}}&${AddTransactionViewModel.ARG_WALLET}={${AddTransactionViewModel.ARG_WALLET}}") {
         fun create(type: TxType, walletId: Long? = null) =
             "add?${AddTransactionViewModel.ARG_TYPE}=${type.name}&${AddTransactionViewModel.ARG_WALLET}=${walletId ?: -1L}"
@@ -198,6 +204,8 @@ fun OrbiAppUi(
         when (launchAction) {
             LaunchAction.ADD_EXPENSE -> nav.navigate(Route.Add.create(TxType.EXPENSE)) { launchSingleTop = true }
             LaunchAction.RECURRING -> nav.navigate(Route.Recurring.route) { launchSingleTop = true }
+            LaunchAction.BUDGETS -> nav.navigate(Route.Budgets.route) { launchSingleTop = true }
+            LaunchAction.DEBTS -> nav.navigate(Route.Debts.route) { launchSingleTop = true }
             null -> return@LaunchedEffect
         }
         onLaunchActionHandled()
@@ -227,6 +235,9 @@ fun OrbiAppUi(
                         onOpenCapture = { nav.navigate(Route.Capture.route) },
                         onOpenRecurring = { nav.navigate(Route.Recurring.route) },
                         onOpenGoals = { nav.navigate(Route.Goals.route) },
+                        onOpenBudgets = { nav.navigate(Route.Budgets.route) },
+                        onOpenDebts = { nav.navigate(Route.Debts.route) },
+                        onOpenRates = { nav.navigate(Route.Rates.route) },
                     )
                 }
                 composable(Route.History.route) { HistoryScreen(contentPadding) }
@@ -253,6 +264,15 @@ fun OrbiAppUi(
                 }
                 composable(Route.Goals.route, enterTransition = forwardIn, popExitTransition = backOut) {
                     GoalsScreen(detailPadding, onBack = { nav.popBackStack() })
+                }
+                composable(Route.Budgets.route, enterTransition = forwardIn, popExitTransition = backOut) {
+                    BudgetsScreen(detailPadding, onBack = { nav.popBackStack() })
+                }
+                composable(Route.Debts.route, enterTransition = forwardIn, popExitTransition = backOut) {
+                    DebtsScreen(detailPadding, onBack = { nav.popBackStack() })
+                }
+                composable(Route.Rates.route, enterTransition = forwardIn, popExitTransition = backOut) {
+                    RatesScreen(detailPadding, onBack = { nav.popBackStack() })
                 }
                 composable(Route.Recurring.route, enterTransition = forwardIn, popExitTransition = backOut) {
                     RecurringScreen(detailPadding, onBack = { nav.popBackStack() })
