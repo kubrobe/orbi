@@ -7,7 +7,9 @@ import androidx.lifecycle.viewModelScope
 import com.kubrobe.orbi.R
 import android.net.Uri
 import com.kubrobe.orbi.data.OrbiRepository
+import com.kubrobe.orbi.data.receipts.ReceiptScanner
 import com.kubrobe.orbi.data.receipts.ReceiptStore
+import com.kubrobe.orbi.domain.ReceiptScan
 import com.kubrobe.orbi.data.db.CategoryEntity
 import com.kubrobe.orbi.data.db.TopUpSource
 import com.kubrobe.orbi.data.db.TxType
@@ -37,6 +39,10 @@ data class AddForm(
     val receiptName: String? = null,
     val receiptBusy: Boolean = false,
     val receiptFailed: Boolean = false,
+    val scanBusy: Boolean = false,
+    /** What the scanner found on the photo; shown as a suggestion the user accepts or ignores. */
+    val scanResult: ReceiptScan? = null,
+    val scanFailed: Boolean = false,
     val date: LocalDate = LocalDate.now(),
     @StringRes val error: Int? = null,
     val saving: Boolean = false,
@@ -59,6 +65,7 @@ class AddTransactionViewModel(
     savedStateHandle: SavedStateHandle,
     private val repository: OrbiRepository,
     private val receipts: ReceiptStore,
+    private val scanner: ReceiptScanner,
 ) : ViewModel() {
 
     private val initialType: TxType = savedStateHandle.get<String>(ARG_TYPE)
@@ -141,13 +148,42 @@ class AddTransactionViewModel(
             val old = form.value.receiptName
             // The photo that came with the saved transaction is only dropped by the orphan cleanup after the edit is saved.
             if (name != null && old != null && old != originalReceipt) receipts.delete(old)
-            form.update { it.copy(receiptBusy = false, receiptName = name ?: it.receiptName, receiptFailed = name == null) }
+            form.update { it.copy(receiptBusy = false, receiptName = name ?: it.receiptName, receiptFailed = name == null, scanResult = null, scanFailed = false) }
         }
     }
 
+    /** Reads the attached photo on the phone and offers the total it finds. Nothing is filled in until the user accepts. */
+    fun scanReceipt() {
+        val name = form.value.receiptName ?: return
+        if (form.value.scanBusy) return
+        val currency = uiState.value.currency
+        form.update { it.copy(scanBusy = true, scanFailed = false, scanResult = null) }
+        viewModelScope.launch {
+            val bitmap = receipts.load(name)
+            val scan = if (bitmap == null) null else runCatching { scanner.scan(bitmap, currency) }.getOrNull()
+            val usable = scan?.takeIf { it.totalMinor != null || it.merchant != null }
+            form.update { it.copy(scanBusy = false, scanResult = usable, scanFailed = usable == null) }
+        }
+    }
+
+    fun acceptScan() {
+        val scan = form.value.scanResult ?: return
+        val currency = uiState.value.currency
+        form.update { f ->
+            f.copy(
+                amountText = scan.totalMinor?.let { com.kubrobe.orbi.ui.components.plainAmount(it, currency) } ?: f.amountText,
+                note = if (f.note.isBlank() && scan.merchant != null) scan.merchant.take(OrbiRepository.MAX_NOTE_LENGTH) else f.note,
+                scanResult = null,
+                error = null,
+            )
+        }
+    }
+
+    fun dismissScan() = form.update { it.copy(scanResult = null, scanFailed = false) }
+
     fun removeReceipt() {
         form.value.receiptName?.takeIf { it != originalReceipt }?.let(receipts::delete)
-        form.update { it.copy(receiptName = null, receiptFailed = false) }
+        form.update { it.copy(receiptName = null, receiptFailed = false, scanResult = null, scanFailed = false) }
     }
 
     /** A photo that was never saved with an expense is deleted when the screen closes. */

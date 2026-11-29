@@ -478,6 +478,12 @@
     <string name="receipt_gallery">Suratni tanlash</string>
     <string name="receipt_saving">Surat saqlanmoqda…</string>
     <string name="receipt_failed">Bu suratni ishlatib bo‘lmadi. Boshqasini tanlang.</string>
+    <string name="receipt_scan">Chekni skanerlash</string>
+    <string name="receipt_scanning">Chek o‘qilmoqda…</string>
+    <string name="receipt_found">Topildi: %1$s</string>
+    <string name="receipt_use">Qo‘llash</string>
+    <string name="receipt_ignore">E’tiborsiz</string>
+    <string name="receipt_scan_failed">Chekni o‘qib bo‘lmadi. Summani o‘zingiz kiriting.</string>
     <string name="insight_more">%2$s bo‘yicha xarajatingiz o‘tgan haftadan %1$d%% ko‘p.</string>
     <string name="insight_less">%2$s bo‘yicha xarajatingiz o‘tgan haftadan %1$d%% kam.</string>
     <string name="weekly_total">So‘nggi 7 kunda sarflandi: %1$s</string>

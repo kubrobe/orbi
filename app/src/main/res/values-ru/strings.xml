@@ -490,6 +490,12 @@
     <string name="receipt_gallery">Выбрать фото</string>
     <string name="receipt_saving">Сохраняем фото…</string>
     <string name="receipt_failed">Не удалось использовать это фото. Выберите другое.</string>
+    <string name="receipt_scan">Сканировать чек</string>
+    <string name="receipt_scanning">Читаем чек…</string>
+    <string name="receipt_found">Найдено: %1$s</string>
+    <string name="receipt_use">Применить</string>
+    <string name="receipt_ignore">Пропустить</string>
+    <string name="receipt_scan_failed">Не удалось прочитать чек. Введите сумму вручную.</string>
     <string name="insight_more">На %2$s вы потратили на %1$d%% больше, чем неделей раньше.</string>
     <string name="insight_less">На %2$s вы потратили на %1$d%% меньше, чем неделей раньше.</string>
     <string name="weekly_total">Потрачено за 7 дней: %1$s</string>
