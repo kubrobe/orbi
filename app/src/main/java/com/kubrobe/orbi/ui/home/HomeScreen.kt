@@ -86,6 +86,7 @@ import java.time.LocalTime
 fun HomeScreen(
     contentPadding: PaddingValues,
     onAdd: (TxType) -> Unit,
+    onAddMoney: (Long) -> Unit,
     onOpenWallets: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -174,7 +175,7 @@ fun HomeScreen(
                 }
             }
             item(key = "wallets") {
-                WalletCardStack(state.wallets, Modifier.enterAnimation(4))
+                WalletCardStack(state.wallets, onAddMoney, Modifier.enterAnimation(4))
             }
         }
         if (goals.loaded) {

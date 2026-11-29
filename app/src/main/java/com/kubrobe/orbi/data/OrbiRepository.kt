@@ -2,6 +2,7 @@ package com.kubrobe.orbi.data
 
 import com.kubrobe.orbi.data.db.CategoryEntity
 import com.kubrobe.orbi.data.db.OrbiDatabase
+import com.kubrobe.orbi.data.db.TopUpSource
 import com.kubrobe.orbi.data.db.TransactionEntity
 import com.kubrobe.orbi.data.db.TxSource
 import com.kubrobe.orbi.data.db.TxType
@@ -41,6 +42,7 @@ class OrbiRepository(private val db: OrbiDatabase) {
         occurredAt: Long,
         source: TxSource = TxSource.MANUAL,
         externalRef: String? = null,
+        topUpSource: TopUpSource? = null,
     ): Long {
         require(amountMinor > 0) { "amount must be positive" }
         val wallet = requireNotNull(db.walletDao().getById(walletId)) { "unknown wallet" }
@@ -59,6 +61,7 @@ class OrbiRepository(private val db: OrbiDatabase) {
                 createdAt = System.currentTimeMillis(),
                 source = source,
                 externalRef = externalRef,
+                topUpSource = if (type == TxType.TOP_UP) topUpSource else null,
             )
         )
     }

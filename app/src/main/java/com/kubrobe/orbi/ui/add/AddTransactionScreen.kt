@@ -99,6 +99,8 @@ import com.kubrobe.orbi.domain.CurrencyCode
 import com.kubrobe.orbi.domain.Money
 import com.kubrobe.orbi.ui.AppViewModelProvider
 import com.kubrobe.orbi.ui.components.GlassChip
+import com.kubrobe.orbi.ui.components.topUpSourceRes
+import com.kubrobe.orbi.data.db.TopUpSource
 import com.kubrobe.orbi.ui.components.IconBadge
 import com.kubrobe.orbi.ui.components.categoryIcon
 import com.kubrobe.orbi.ui.components.categoryName
@@ -231,6 +233,21 @@ fun AddTransactionScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(stringResource(R.string.field_category), style = MaterialTheme.typography.labelLarge, color = g.textSecondary)
                     CategoryGrid(state.categories, form.categoryId, viewModel::onCategory)
+                }
+            }
+
+            AnimatedVisibility(visible = form.type == TxType.TOP_UP) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(stringResource(R.string.field_topup_source), style = MaterialTheme.typography.labelLarge, color = g.textSecondary)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(TopUpSource.entries.toList(), key = { it.name }) { s ->
+                            GlassChip(
+                                label = stringResource(topUpSourceRes(s)),
+                                selected = form.topUpSource == s,
+                                onClick = { viewModel.onTopUpSource(s) },
+                            )
+                        }
+                    }
                 }
             }
 

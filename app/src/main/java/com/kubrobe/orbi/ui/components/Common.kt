@@ -102,7 +102,7 @@ fun TransactionRow(
     val g = LocalGlass.current
     val isExpense = tx.type == TxType.EXPENSE
     val title = when {
-        !isExpense -> stringResource(R.string.topup_label)
+        !isExpense -> stringResource(tx.topUpSource?.let { topUpSourceRes(it) } ?: R.string.topup_label)
         category != null -> categoryName(category)
         else -> stringResource(R.string.cat_other)
     }

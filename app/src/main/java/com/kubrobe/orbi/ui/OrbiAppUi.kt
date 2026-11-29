@@ -139,8 +139,9 @@ sealed class Route(val route: String) {
     data object Import : Route("import")
     data object Recurring : Route("recurring")
     data object Goals : Route("goals")
-    data object Add : Route("add?${AddTransactionViewModel.ARG_TYPE}={${AddTransactionViewModel.ARG_TYPE}}") {
-        fun create(type: TxType) = "add?${AddTransactionViewModel.ARG_TYPE}=${type.name}"
+    data object Add : Route("add?${AddTransactionViewModel.ARG_TYPE}={${AddTransactionViewModel.ARG_TYPE}}&${AddTransactionViewModel.ARG_WALLET}={${AddTransactionViewModel.ARG_WALLET}}") {
+        fun create(type: TxType, walletId: Long? = null) =
+            "add?${AddTransactionViewModel.ARG_TYPE}=${type.name}&${AddTransactionViewModel.ARG_WALLET}=${walletId ?: -1L}"
     }
 }
 
@@ -218,6 +219,7 @@ fun OrbiAppUi(
                     HomeScreen(
                         contentPadding = contentPadding,
                         onAdd = { type -> nav.navigate(Route.Add.create(type)) },
+                        onAddMoney = { walletId -> nav.navigate(Route.Add.create(TxType.TOP_UP, walletId)) },
                         onOpenWallets = { nav.navigateTopLevel(Route.Wallets) },
                         onOpenHistory = { nav.navigateTopLevel(Route.History) },
                         onOpenSettings = { nav.navigateTopLevel(Route.Settings) },
@@ -267,10 +269,16 @@ fun OrbiAppUi(
                 }
                 composable(
                     route = Route.Add.route,
-                    arguments = listOf(navArgument(AddTransactionViewModel.ARG_TYPE) {
-                        type = NavType.StringType
-                        defaultValue = TxType.EXPENSE.name
-                    }),
+                    arguments = listOf(
+                        navArgument(AddTransactionViewModel.ARG_TYPE) {
+                            type = NavType.StringType
+                            defaultValue = TxType.EXPENSE.name
+                        },
+                        navArgument(AddTransactionViewModel.ARG_WALLET) {
+                            type = NavType.LongType
+                            defaultValue = -1L
+                        },
+                    ),
                     // The add screen grows out of the + button (bottom centre) and shrinks back into it.
                     enterTransition = {
                         fadeIn(tween(220)) +

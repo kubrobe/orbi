@@ -15,7 +15,7 @@ import com.kubrobe.orbi.domain.CurrencyCode
         RecurringEntity::class, RecurringDueEntity::class,
         GoalEntity::class, GoalMoveEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 abstract class OrbiDatabase : RoomDatabase() {
@@ -30,7 +30,7 @@ abstract class OrbiDatabase : RoomDatabase() {
         fun build(context: Context): OrbiDatabase =
             Room.databaseBuilder(context.applicationContext, OrbiDatabase::class.java, "orbi.db")
                 .addCallback(SeedCallback)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .build()
     }
 }
@@ -170,5 +170,12 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
         )
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_goal_moves_goalId` ON `goal_moves` (`goalId`)")
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_goal_moves_walletId` ON `goal_moves` (`walletId`)")
+    }
+}
+
+/** v4 → v5: where a top-up came from (salary, gift, cash, other). Nullable, so old rows stay valid. */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `transactions` ADD COLUMN `topUpSource` TEXT")
     }
 }

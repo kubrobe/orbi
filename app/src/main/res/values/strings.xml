@@ -389,4 +389,10 @@
     <string name="wallet_stack_next">Show next wallet</string>
     <string name="wallet_card_balance">Balance</string>
     <string name="action_saved">Saved</string>
+    <string name="topup_source_salary">Salary</string>
+    <string name="topup_source_gift">Gift</string>
+    <string name="topup_source_cash">Cash</string>
+    <string name="topup_source_other">Other</string>
+    <string name="field_topup_source">Where from</string>
+    <string name="wallet_add_money">Add money to %1$s</string>
 </resources>

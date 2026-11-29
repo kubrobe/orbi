@@ -373,4 +373,10 @@
     <string name="wallet_stack_next">Keyingi hamyonni ko‘rsatish</string>
     <string name="wallet_card_balance">Balans</string>
     <string name="action_saved">Saqlandi</string>
+    <string name="topup_source_salary">Maosh</string>
+    <string name="topup_source_gift">Sovg‘a</string>
+    <string name="topup_source_cash">Naqd pul</string>
+    <string name="topup_source_other">Boshqa</string>
+    <string name="field_topup_source">Manba</string>
+    <string name="wallet_add_money">%1$s hamyoniga pul qo‘shish</string>
 </resources>

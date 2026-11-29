@@ -15,6 +15,9 @@ enum class WalletType { CASH, CARD, EWALLET }
 enum class TxType { EXPENSE, TOP_UP }
 
 /** Where a transaction came from. */
+/** Where top-up money came from. Only set on top-ups. */
+enum class TopUpSource { SALARY, GIFT, CASH, OTHER }
+
 enum class TxSource { MANUAL, SMS, NOTIFICATION, IMPORT, RECEIPT, VOICE, RECURRING }
 
 /**
@@ -89,6 +92,7 @@ data class TransactionEntity(
     val createdAt: Long,
     val source: TxSource = TxSource.MANUAL,
     val externalRef: String? = null,
+    val topUpSource: TopUpSource? = null,
 )
 
 /** Wallet plus its computed balance (initial + top-ups − expenses). */

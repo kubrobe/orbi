@@ -60,7 +60,10 @@ import com.kubrobe.orbi.data.db.WalletWithBalance
 import com.kubrobe.orbi.ui.components.money
 import com.kubrobe.orbi.ui.components.rememberHaptics
 import com.kubrobe.orbi.ui.components.walletIcon
+import com.kubrobe.orbi.ui.components.GlassChip
 import com.kubrobe.orbi.ui.components.walletName
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import com.kubrobe.orbi.ui.components.walletTypeLabel
 import com.kubrobe.orbi.ui.theme.LocalGlass
 import com.kubrobe.orbi.ui.theme.LocalReducedMotion
@@ -77,7 +80,7 @@ private const val MAX_VISIBLE = 3
  * next one rises to the front. Tapping is the alternative to swiping, and TalkBack gets a "next wallet" action.
  */
 @Composable
-fun WalletCardStack(wallets: List<WalletWithBalance>, modifier: Modifier = Modifier) {
+fun WalletCardStack(wallets: List<WalletWithBalance>, onAddMoney: (Long) -> Unit, modifier: Modifier = Modifier) {
     val g = LocalGlass.current
     val reduced = LocalReducedMotion.current
     val haptics = rememberHaptics()
@@ -140,6 +143,16 @@ fun WalletCardStack(wallets: List<WalletWithBalance>, modifier: Modifier = Modif
                     )
                 }
             }
+        }
+        if (n > 0) {
+            Spacer(Modifier.height(10.dp))
+            val activeWallet = wallets[active]
+            GlassChip(
+                label = stringResource(R.string.wallet_add_money, walletName(activeWallet.wallet)),
+                selected = false,
+                onClick = { haptics.tap(); onAddMoney(activeWallet.wallet.id) },
+                icon = Icons.Rounded.Add,
+            )
         }
         if (n > 1) {
             Spacer(Modifier.height(6.dp))

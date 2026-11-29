@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.kubrobe.orbi.R
 import com.kubrobe.orbi.data.OrbiRepository
 import com.kubrobe.orbi.data.db.CategoryEntity
+import com.kubrobe.orbi.data.db.TopUpSource
 import com.kubrobe.orbi.data.db.TxType
 import com.kubrobe.orbi.data.db.WalletWithBalance
 import com.kubrobe.orbi.domain.CurrencyCode
@@ -28,6 +29,7 @@ data class AddForm(
     val amountText: String = "",
     val walletId: Long? = null,
     val categoryId: Long? = null,
+    val topUpSource: TopUpSource? = null,
     val note: String = "",
     val date: LocalDate = LocalDate.now(),
     @StringRes val error: Int? = null,
@@ -54,7 +56,9 @@ class AddTransactionViewModel(
         ?.let { raw -> TxType.entries.firstOrNull { it.name == raw } }
         ?: TxType.EXPENSE
 
-    private val form = MutableStateFlow(AddForm(type = initialType))
+    private val initialWallet: Long? = savedStateHandle.get<Long>(ARG_WALLET)?.takeIf { it > 0 }
+
+    private val form = MutableStateFlow(AddForm(type = initialType, walletId = initialWallet))
 
     val uiState: StateFlow<AddUiState> = combine(
         form.asStateFlow(),
@@ -62,7 +66,7 @@ class AddTransactionViewModel(
         repository.activeCategories,
     ) { f, wallets, categories ->
         AddUiState(form = f, wallets = wallets, categories = categories)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AddUiState(form = AddForm(type = initialType)))
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AddUiState(form = AddForm(type = initialType, walletId = initialWallet)))
 
     fun onType(type: TxType) = form.update { it.copy(type = type, error = null) }
 
@@ -79,6 +83,8 @@ class AddTransactionViewModel(
             f.copy(walletId = id, amountText = text, error = null)
         }
     }
+
+    fun onTopUpSource(source: TopUpSource) = form.update { it.copy(topUpSource = if (it.topUpSource == source) null else source) }
 
     fun onCategory(id: Long) = form.update { it.copy(categoryId = id, error = null) }
 
@@ -122,6 +128,7 @@ class AddTransactionViewModel(
                     amountMinor = amount!!,
                     note = f.note,
                     occurredAt = occurredAt,
+                    topUpSource = f.topUpSource,
                 )
             }.onSuccess {
                 form.update { it.copy(saving = false, savedType = f.type) }
@@ -133,5 +140,6 @@ class AddTransactionViewModel(
 
     companion object {
         const val ARG_TYPE = "type"
+        const val ARG_WALLET = "wallet"
     }
 }
