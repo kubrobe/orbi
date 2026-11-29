@@ -48,6 +48,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -301,7 +302,16 @@ private fun DailyCard(state: StatsUiState, modifier: Modifier = Modifier) {
                     }
                     val x = i * slot + (slot - barWidth) / 2
                     if (day.amount > 0) {
-                        drawRoundRect(color, Offset(x, size.height - h), Size(barWidth, h.coerceAtLeast(barWidth)), radius)
+                        val top = size.height - h.coerceAtLeast(barWidth)
+                        if (color == barColor) {
+                            // Highlighted bars fade from the accent into a second hue instead of one flat color.
+                            drawRoundRect(
+                                Brush.verticalGradient(listOf(g.accent, g.accent2), startY = top, endY = size.height),
+                                Offset(x, top), Size(barWidth, h.coerceAtLeast(barWidth)), radius,
+                            )
+                        } else {
+                            drawRoundRect(color, Offset(x, top), Size(barWidth, h.coerceAtLeast(barWidth)), radius)
+                        }
                     } else {
                         drawRoundRect(futureColor, Offset(x, size.height - 3f), Size(barWidth, 3f), CornerRadius(1.5f, 1.5f))
                     }

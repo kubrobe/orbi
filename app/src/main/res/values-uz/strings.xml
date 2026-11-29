@@ -382,6 +382,10 @@
     <string name="keypad_hide">Klaviaturani yashirish</string>
     <string name="keypad_show">Klaviaturani ko‘rsatish</string>
     <string name="accent_gold">Oltin</string>
+    <string name="accent_ember">Cho‘g‘</string>
+    <string name="accent_sapphire">Safir</string>
+    <string name="accent_emerald">Zumrad</string>
+    <string name="accent_plum">Olxo‘ri</string>
     <string name="budgets_title">Kategoriya byudjetlari</string>
     <string name="budgets_period">Byudjet oyi: %1$s – %2$s</string>
     <string name="budgets_empty_title">Hali kategoriya limiti yo‘q</string>
