@@ -19,7 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kubrobe.orbi.R
 import com.kubrobe.orbi.domain.Streak
-import com.kubrobe.orbi.ui.components.GoldSparkles
+import com.kubrobe.orbi.ui.components.AccentSparkles
 import com.kubrobe.orbi.ui.components.IconBadge
 import com.kubrobe.orbi.ui.theme.GlassCard
 import com.kubrobe.orbi.ui.theme.LocalGlass
@@ -33,7 +33,7 @@ fun StreakCard(streak: Streak, modifier: Modifier = Modifier) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                 // Sparkles only twinkle once today's entry is in, so they read as a small reward.
-                if (streak.loggedToday) GoldSparkles(reduced = LocalReducedMotion.current, modifier = Modifier.matchParentSize())
+                if (streak.loggedToday) AccentSparkles(color = g.accent, reduced = LocalReducedMotion.current, modifier = Modifier.matchParentSize())
                 IconBadge(Icons.Rounded.LocalFireDepartment, g.accent, size = 40.dp)
             }
             Spacer(Modifier.width(14.dp))

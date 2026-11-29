@@ -16,8 +16,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import kotlin.math.max
 
-private val SparkleGold = Color(0xFFFDE68A)
-
 /** Where each sparkle sits (fractions of the box), how big it gets (fraction of the box) and when it twinkles. */
 private val Spots = listOf(
     Triple(Offset(0.15f, 0.2f), 0.22f, 0.0f),
@@ -26,11 +24,11 @@ private val Spots = listOf(
 )
 
 /**
- * A few small gold four-point stars that twinkle in turn. Decorative only (nothing is announced).
+ * A few small four-point stars in the given [color] (the accent) that twinkle in turn. Decorative only (nothing is announced).
  * Draws nothing when [reduced] is true.
  */
 @Composable
-fun GoldSparkles(reduced: Boolean, modifier: Modifier = Modifier) {
+fun AccentSparkles(color: Color, reduced: Boolean, modifier: Modifier = Modifier) {
     if (reduced) return
     val transition = rememberInfiniteTransition(label = "sparkles")
     val phase by transition.animateFloat(
@@ -45,13 +43,13 @@ fun GoldSparkles(reduced: Boolean, modifier: Modifier = Modifier) {
             val t = ((phase - offset + 1f) % 1f) * 3f
             if (t < 1f) {
                 val pulse = if (t < 0.5f) t * 2f else (1f - t) * 2f
-                drawStar(Offset(this.size.width * pos.x, this.size.height * pos.y), max(this.size.width, this.size.height) * size * pulse, pulse)
+                drawStar(Offset(this.size.width * pos.x, this.size.height * pos.y), max(this.size.width, this.size.height) * size * pulse, color.copy(alpha = pulse.coerceIn(0f, 1f)))
             }
         }
     }
 }
 
-private fun DrawScope.drawStar(center: Offset, radius: Float, alpha: Float) {
+private fun DrawScope.drawStar(center: Offset, radius: Float, color: Color) {
     if (radius <= 0f) return
     val inner = radius * 0.28f
     val path = Path().apply {
@@ -65,5 +63,5 @@ private fun DrawScope.drawStar(center: Offset, radius: Float, alpha: Float) {
         lineTo(center.x - inner, center.y - inner)
         close()
     }
-    drawPath(path, SparkleGold.copy(alpha = alpha.coerceIn(0f, 1f)))
+    drawPath(path, color)
 }
