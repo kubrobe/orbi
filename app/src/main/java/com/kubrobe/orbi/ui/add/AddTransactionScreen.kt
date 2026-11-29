@@ -313,7 +313,7 @@ fun AddTransactionScreen(
                         GlassChip("English", selected = false, onClick = { voice.start("en-US") }, icon = Icons.Rounded.Mic)
                     }
                     if (voice.listening) Text(stringResource(R.string.voice_listening), style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
-                    voice.problem?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall, color = g.expense) }
+                    voice.problem?.let { Text(stringResource(it, voice.errorCode ?: 0), style = MaterialTheme.typography.bodySmall, color = g.expense) }
                 }
             }
 
