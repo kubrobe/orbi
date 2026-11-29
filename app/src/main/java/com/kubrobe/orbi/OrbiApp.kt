@@ -76,6 +76,8 @@ class OrbiApp : Application() {
         CaptureAccess.requestRebind(this)
         // Keep the home-screen widget in step with the data while Orbi's process runs.
         WidgetUpdater.start(this, container.appScope, container.repository, container.settings, container.rates)
+        // An AI token saved in plain text by an older version is sealed with the Keystore.
+        container.appScope.launch { runCatching { container.settings.sealLegacyToken() } }
         // Receipt photos of deleted expenses are removed after a day (so Undo still works).
         container.appScope.launch { runCatching { container.receiptStore.cleanOrphans(container.repository.receiptNames()) } }
         // Daily reminder and weekly summary follow their Settings switches.

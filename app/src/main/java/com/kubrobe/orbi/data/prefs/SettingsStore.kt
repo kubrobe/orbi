@@ -14,6 +14,7 @@ import com.kubrobe.orbi.domain.BudgetMath
 import com.kubrobe.orbi.domain.CurrencyCode
 import com.kubrobe.orbi.ui.theme.AccentTheme
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
@@ -115,7 +116,7 @@ class SettingsStore(private val context: Context) {
             weeklySummaryEnabled = prefs[weeklyKey] ?: false,
             celebratedPeriodEpochDay = prefs[celebratedKey] ?: 0L,
             aiUrl = prefs[aiUrlKey].orEmpty(),
-            aiToken = prefs[aiTokenKey].orEmpty(),
+            aiToken = TokenVault.open(prefs[aiTokenKey].orEmpty()),
             aiShareDetails = prefs[aiShareKey] ?: false,
         )
     }
@@ -131,9 +132,17 @@ class SettingsStore(private val context: Context) {
         if (cleanToken.isEmpty() || cleanToken.length > AiUrl.MAX_TOKEN_LENGTH) return false
         context.dataStore.edit {
             it[aiUrlKey] = clean
-            it[aiTokenKey] = cleanToken
+            it[aiTokenKey] = TokenVault.seal(cleanToken)
         }
         return true
+    }
+
+    /** Seals a token saved in plain text by an older version. Safe to call on every start. */
+    suspend fun sealLegacyToken() {
+        val stored = context.dataStore.data.first()[aiTokenKey].orEmpty()
+        if (stored.isEmpty() || TokenVault.isSealed(stored)) return
+        val sealed = runCatching { TokenVault.seal(stored) }.getOrNull() ?: return
+        context.dataStore.edit { it[aiTokenKey] = sealed }
     }
 
     suspend fun setAiShareDetails(share: Boolean) {
