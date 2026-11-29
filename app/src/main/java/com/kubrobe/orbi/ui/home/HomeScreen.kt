@@ -109,12 +109,16 @@ fun HomeScreen(
     val pending by viewModel.pendingCount.collectAsStateWithLifecycle()
     val due by viewModel.dueCount.collectAsStateWithLifecycle()
     val goals by viewModel.goals.collectAsStateWithLifecycle()
+    val insights by viewModel.insights.collectAsStateWithLifecycle()
     val introDismissed by viewModel.captureIntroDismissed.collectAsStateWithLifecycle()
     val g = LocalGlass.current
     val context = LocalContext.current
     var hasAccess by remember { mutableStateOf(CaptureAccess.hasNotificationAccess(context)) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { hasAccess = CaptureAccess.hasNotificationAccess(context) }
     LaunchedEffect(Unit) { viewModel.refreshRates() }
+
+    // insightText reads string resources, so it must be resolved here and not inside the lazy list scope.
+    val insightLine = insights?.let { insightText(it, state.categoriesById) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -132,6 +136,9 @@ fun HomeScreen(
             } else if (state.loaded) {
                 SetBudgetCard(onSetBudget = onOpenSettings, modifier = Modifier.enterAnimation(2))
             }
+        }
+        insightLine?.let { text ->
+            item(key = "insight") { InsightCard(text.first, text.second, Modifier.animateItem()) }
         }
         if (pending > 0) {
             item(key = "review") {

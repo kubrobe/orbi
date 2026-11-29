@@ -20,6 +20,8 @@ import com.kubrobe.orbi.ui.goals.toItem
 import com.kubrobe.orbi.domain.BudgetMath
 import com.kubrobe.orbi.domain.BudgetSummary
 import com.kubrobe.orbi.domain.CurrencyCode
+import com.kubrobe.orbi.domain.InsightMath
+import com.kubrobe.orbi.domain.WeeklyInsights
 import com.kubrobe.orbi.domain.RateTable
 import com.kubrobe.orbi.domain.sumInto
 import com.kubrobe.orbi.ui.components.startMillis
@@ -84,6 +86,17 @@ class HomeViewModel(
         val inGoals = r.sumInto(s.mainCurrency, g.map { it.savedMinor.coerceAtLeast(0) to it.goal.currency })
         HomeGoals(loaded = true, items = g.map { it.toItem(today) }, savedMain = inGoals.total)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeGoals())
+
+    /** This week against last week (rolling 7 days), for the insight card. Null until there is something to compare. */
+    val insights: StateFlow<WeeklyInsights?> = combine(
+        settings.settings.map { it.mainCurrency }.distinctUntilChanged(),
+        rates.rates,
+        repository.expensesBetween(
+            LocalDate.now().minusDays(13).startMillis(),
+            LocalDate.now().plusDays(1).startMillis(),
+        ),
+    ) { main, r, expenses -> InsightMath.weekly(expenses, r, main, LocalDate.now()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Recurring payments waiting for a tap ("Rent was due — add it?"). */
     val dueCount: StateFlow<Int> =

@@ -118,6 +118,9 @@ interface TransactionDao {
     )
     suspend fun findSimilar(type: String, amountMinor: Long, currency: String, fromInclusive: Long, toExclusive: Long): List<TransactionEntity>
 
+    @Query("SELECT receiptPath FROM transactions WHERE receiptPath IS NOT NULL")
+    suspend fun receiptNames(): List<String>
+
     @Query("SELECT COUNT(*) FROM transactions WHERE externalRef = :ref")
     suspend fun countWithRef(ref: String): Int
 

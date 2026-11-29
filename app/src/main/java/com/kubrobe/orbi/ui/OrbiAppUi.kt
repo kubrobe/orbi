@@ -206,6 +206,7 @@ fun OrbiAppUi(
             LaunchAction.RECURRING -> nav.navigate(Route.Recurring.route) { launchSingleTop = true }
             LaunchAction.BUDGETS -> nav.navigate(Route.Budgets.route) { launchSingleTop = true }
             LaunchAction.DEBTS -> nav.navigate(Route.Debts.route) { launchSingleTop = true }
+            LaunchAction.HOME -> Unit // already the start screen
             null -> return@LaunchedEffect
         }
         onLaunchActionHandled()

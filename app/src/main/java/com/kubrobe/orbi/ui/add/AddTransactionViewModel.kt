@@ -5,7 +5,9 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kubrobe.orbi.R
+import android.net.Uri
 import com.kubrobe.orbi.data.OrbiRepository
+import com.kubrobe.orbi.data.receipts.ReceiptStore
 import com.kubrobe.orbi.data.db.CategoryEntity
 import com.kubrobe.orbi.data.db.TopUpSource
 import com.kubrobe.orbi.data.db.TxType
@@ -31,6 +33,10 @@ data class AddForm(
     val categoryId: Long? = null,
     val topUpSource: TopUpSource? = null,
     val note: String = "",
+    /** Stored receipt photo file name (already shrunk), if one was attached. */
+    val receiptName: String? = null,
+    val receiptBusy: Boolean = false,
+    val receiptFailed: Boolean = false,
     val date: LocalDate = LocalDate.now(),
     @StringRes val error: Int? = null,
     val saving: Boolean = false,
@@ -50,6 +56,7 @@ data class AddUiState(
 class AddTransactionViewModel(
     savedStateHandle: SavedStateHandle,
     private val repository: OrbiRepository,
+    private val receipts: ReceiptStore,
 ) : ViewModel() {
 
     private val initialType: TxType = savedStateHandle.get<String>(ARG_TYPE)
@@ -87,6 +94,32 @@ class AddTransactionViewModel(
     fun onTopUpSource(source: TopUpSource) = form.update { it.copy(topUpSource = if (it.topUpSource == source) null else source) }
 
     fun onCategory(id: Long) = form.update { it.copy(categoryId = id, error = null) }
+
+    fun cameraTarget(): Uri = receipts.newCameraTarget()
+
+    suspend fun loadReceipt(name: String): android.graphics.Bitmap? = receipts.load(name)
+
+    fun attachReceipt(source: Uri) {
+        form.update { it.copy(receiptBusy = true, receiptFailed = false) }
+        viewModelScope.launch {
+            val name = receipts.save(source)
+            val old = form.value.receiptName
+            if (name != null && old != null) receipts.delete(old)
+            form.update { it.copy(receiptBusy = false, receiptName = name ?: it.receiptName, receiptFailed = name == null) }
+        }
+    }
+
+    fun removeReceipt() {
+        form.value.receiptName?.let(receipts::delete)
+        form.update { it.copy(receiptName = null, receiptFailed = false) }
+    }
+
+    /** A photo that was never saved with an expense is deleted when the screen closes. */
+    override fun onCleared() {
+        val name = form.value.receiptName
+        if (name != null && form.value.savedType == null) receipts.delete(name)
+        super.onCleared()
+    }
 
     fun onNote(note: String) = form.update { it.copy(note = note.take(OrbiRepository.MAX_NOTE_LENGTH)) }
 
@@ -129,6 +162,7 @@ class AddTransactionViewModel(
                     note = f.note,
                     occurredAt = occurredAt,
                     topUpSource = f.topUpSource,
+                    receiptPath = if (f.type == TxType.EXPENSE) f.receiptName else null,
                 )
             }.onSuccess {
                 form.update { it.copy(saving = false, savedType = f.type) }

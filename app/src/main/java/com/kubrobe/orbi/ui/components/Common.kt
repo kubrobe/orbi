@@ -1,5 +1,6 @@
 package com.kubrobe.orbi.ui.components
 
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.shadow
@@ -98,6 +99,7 @@ fun TransactionRow(
     wallet: WalletEntity?,
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
 ) {
     val g = LocalGlass.current
     val isExpense = tx.type == TxType.EXPENSE
@@ -120,7 +122,7 @@ fun TransactionRow(
     GlassCard(
         modifier = modifier.fillMaxWidth(),
         shape = GlassShapeSmall,
-        onClick = if (onLongClick != null) ({}) else null,
+        onClick = if (onClick != null) onClick else if (onLongClick != null) ({}) else null,
         onLongClick = onLongClick,
     ) {
         Row(
@@ -160,11 +162,22 @@ fun TransactionRow(
                     TxSource.IMPORT -> stringResource(R.string.tag_imported)
                     else -> null
                 }
-                Text(
-                    if (tag != null) "$tag · ${timeLabel(tx.occurredAt)}" else timeLabel(tx.occurredAt),
-                    style = MaterialTheme.typography.labelSmall.tabular(),
-                    color = g.textSecondary,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (tx.receiptPath != null) {
+                        Icon(
+                            Icons.Rounded.Image,
+                            contentDescription = stringResource(R.string.receipt_photo),
+                            tint = g.textSecondary,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Spacer(Modifier.width(4.dp))
+                    }
+                    Text(
+                        if (tag != null) "$tag · ${timeLabel(tx.occurredAt)}" else timeLabel(tx.occurredAt),
+                        style = MaterialTheme.typography.labelSmall.tabular(),
+                        color = g.textSecondary,
+                    )
+                }
             }
         }
     }

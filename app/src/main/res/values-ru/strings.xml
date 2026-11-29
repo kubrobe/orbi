@@ -475,4 +475,36 @@
         <item quantity="many">Срок %1$d долгов</item>
         <item quantity="other">Срок %1$d долга</item>
     </plurals>
+    <string name="sms_title">SMS от банка</string>
+    <string name="sms_help">Orbi читает только новые сообщения от перечисленных отправителей и только чтобы найти платежи. Каждый платёж ждёт в «Проверке», пока вы его не подтвердите. Коды подтверждения не сохраняются. Старые сообщения Orbi прочитать не может.</string>
+    <string name="sms_permission_missing">Разрешите Orbi «Получение SMS» в настройках телефона, чтобы это работало.</string>
+    <string name="sms_senders">Отправители</string>
+    <string name="sms_sender_remove">%1$s ✕</string>
+    <string name="sms_sender_add_hint">Имя или номер отправителя</string>
+    <string name="sms_sender_error">Введите отправителя (не больше 12).</string>
+    <string name="sms_sender_add">Добавить</string>
+    <string name="receipt_photo">Фото чека</string>
+    <string name="receipt_attached">Чек прикреплён</string>
+    <string name="receipt_remove">Убрать</string>
+    <string name="receipt_camera">Сфотографировать</string>
+    <string name="receipt_gallery">Выбрать фото</string>
+    <string name="receipt_saving">Сохраняем фото…</string>
+    <string name="receipt_failed">Не удалось использовать это фото. Выберите другое.</string>
+    <string name="insight_more">На %2$s вы потратили на %1$d%% больше, чем неделей раньше.</string>
+    <string name="insight_less">На %2$s вы потратили на %1$d%% меньше, чем неделей раньше.</string>
+    <string name="weekly_total">Потрачено за 7 дней: %1$s</string>
+    <string name="weekly_total_more">Расходы выросли на %1$d%% по сравнению с прошлой неделей.</string>
+    <string name="weekly_total_less">Расходы снизились на %1$d%% по сравнению с прошлой неделей.</string>
+    <string name="weekly_notif_title">Ваша неделя в Orbi</string>
+    <string name="reminder_channel">Напоминания</string>
+    <string name="reminder_channel_help">Ежедневное напоминание о расходах и недельная сводка</string>
+    <string name="reminder_notif_title">Есть что записать за сегодня?</string>
+    <string name="reminder_notif_body">Добавьте расходы за день, чтобы бюджет оставался точным.</string>
+    <string name="settings_reminders">Напоминания и сводка</string>
+    <string name="reminder_daily_title">Ежедневное напоминание</string>
+    <string name="reminder_daily_body">Напомнит записать расходы. Не придёт, если вы уже что-то записали сегодня.</string>
+    <string name="reminder_time">Напоминать в %1$s</string>
+    <string name="reminder_weekly_title">Недельная сводка</string>
+    <string name="reminder_weekly_body">По воскресеньям: эта неделя в сравнении с прошлой.</string>
+    <string name="reminder_permission_denied">Уведомления для Orbi выключены. Включите их в настройках телефона, чтобы получать напоминания.</string>
 </resources>

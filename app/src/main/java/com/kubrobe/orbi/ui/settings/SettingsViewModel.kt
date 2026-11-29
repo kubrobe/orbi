@@ -64,6 +64,18 @@ class SettingsViewModel(
         viewModelScope.launch { store.setAccent(accent) }
     }
 
+    fun setReminderEnabled(enabled: Boolean) {
+        viewModelScope.launch { store.setReminderEnabled(enabled) }
+    }
+
+    fun setReminderTime(minuteOfDay: Int) {
+        viewModelScope.launch { store.setReminderTime(minuteOfDay) }
+    }
+
+    fun setWeeklySummaryEnabled(enabled: Boolean) {
+        viewModelScope.launch { store.setWeeklySummaryEnabled(enabled) }
+    }
+
     fun setHapticsEnabled(enabled: Boolean) {
         viewModelScope.launch { store.setHapticsEnabled(enabled) }
     }

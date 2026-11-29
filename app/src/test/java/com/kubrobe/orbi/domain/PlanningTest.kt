@@ -55,3 +55,42 @@ class PlanningTest {
         assertEquals(0L, missing.progress.spentMinor)
     }
 }
+
+class InsightMathTest {
+    private val zone = java.time.ZoneId.of("UTC")
+    private val today = LocalDate.of(2026, 12, 13)
+
+    private fun tx(category: Long, minor: Long, daysAgo: Long) = TransactionEntity(
+        walletId = 1, categoryId = category, type = TxType.EXPENSE, amountMinor = minor, currency = CurrencyCode.UZS,
+        note = null, occurredAt = today.minusDays(daysAgo).atTime(12, 0).atZone(zone).toInstant().toEpochMilli(), createdAt = 0,
+    )
+
+    @Test
+    fun picksTheBiggestMeaningfulCategoryChange() {
+        val expenses = listOf(
+            tx(1, 130_000, 2), tx(1, 100_000, 8), // food: 130 000 now vs 100 000 before = +30%
+            tx(2, 10_000, 1), tx(2, 10_000, 10),                   // transport: flat
+            tx(3, 5_000, 3), tx(3, 1_000, 11),                     // tiny category: ignored as noise
+        )
+        val result = InsightMath.weekly(expenses, RateTable.EMPTY, CurrencyCode.UZS, today, zone)
+        val top = result.top!!
+        assertEquals(1L, top.categoryId)
+        assertEquals(30, top.percent)
+        assertEquals(145_000L, result.thisWeekTotal)
+    }
+
+    @Test
+    fun nothingToSayWithoutLastWeek() {
+        val result = InsightMath.weekly(listOf(tx(1, 50_000, 1)), RateTable.EMPTY, CurrencyCode.UZS, today, zone)
+        assertEquals(null, result.top)
+        assertEquals(null, result.totalPercent)
+    }
+
+    @Test
+    fun weeksUseRollingSevenDayWindows() {
+        // 6 days ago still counts as "this week", 7 days ago is "last week", 14 days ago is ignored.
+        val result = InsightMath.weekly(listOf(tx(1, 100, 6), tx(1, 200, 7), tx(1, 400, 14)), RateTable.EMPTY, CurrencyCode.UZS, today, zone)
+        assertEquals(100L, result.thisWeekTotal)
+        assertEquals(200L, result.prevWeekTotal)
+    }
+}

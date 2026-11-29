@@ -30,7 +30,13 @@ data class HistoryUiState(
     val walletsById: Map<Long, WalletEntity> = emptyMap(),
 )
 
-class HistoryViewModel(private val repository: OrbiRepository) : ViewModel() {
+class HistoryViewModel(
+    private val repository: OrbiRepository,
+    private val receipts: com.kubrobe.orbi.data.receipts.ReceiptStore,
+) : ViewModel() {
+
+    suspend fun loadReceipt(name: String): android.graphics.Bitmap? = receipts.load(name)
+
 
     val uiState: StateFlow<HistoryUiState> = combine(
         repository.allTransactions,

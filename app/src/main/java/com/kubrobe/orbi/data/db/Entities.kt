@@ -93,6 +93,8 @@ data class TransactionEntity(
     val source: TxSource = TxSource.MANUAL,
     val externalRef: String? = null,
     val topUpSource: TopUpSource? = null,
+    /** File name of the receipt photo in Orbi's private storage (see ReceiptStore), if one was attached. */
+    val receiptPath: String? = null,
 )
 
 /** Wallet plus its computed balance (initial + top-ups − expenses). */
