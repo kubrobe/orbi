@@ -43,8 +43,8 @@ data class GlassColors(
     val cardGradients: List<List<Color>>,
 )
 
-/** The accent themes the user can pick in Settings. TEAL is the default. */
-enum class AccentTheme { TEAL, VIOLET, LIME, GRAPHITE }
+/** The accent themes the user can pick in Settings. GOLD (matches the app icon) is the default. */
+enum class AccentTheme { GOLD, TEAL, VIOLET, LIME, GRAPHITE }
 
 /** Everything that differs between accent themes. Light-mode accents are darker so text on them stays readable. */
 private class AccentSpec(
@@ -67,6 +67,20 @@ private class AccentSpec(
 private fun c(hex: Long) = Color(hex)
 
 private val Specs: Map<AccentTheme, AccentSpec> = mapOf(
+    // Gold coin on near-black, like the app icon. Light mode uses a deep amber so white text on it stays readable.
+    AccentTheme.GOLD to AccentSpec(
+        darkAccent = c(0xFFF5C451), onDarkAccent = c(0xFF14110A), lightAccent = c(0xFF92400E),
+        darkBg = c(0xFF0F0F13), lightBg = c(0xFFFBF7EE),
+        darkBlobs = listOf(c(0x66F59E0B), c(0x47FBBF24), c(0x38EA580C)),
+        lightBlobs = listOf(c(0x66FBBF24), c(0x4DF59E0B), c(0x33FB923C)),
+        darkText = c(0xFFFFFBF0), darkText2 = c(0xFFD6C9A8), lightText = c(0xFF231A06), lightText2 = c(0xFF5B4A26),
+        darkStrong = c(0xFF2A2210),
+        cards = listOf(
+            listOf(c(0xFFB45309), c(0xFF92400E), c(0xFF451A03)),
+            listOf(c(0xFF78350F), c(0xFF7C2D12), c(0xFF1C1917)),
+            listOf(c(0xFF3F3F46), c(0xFF27272A), c(0xFF09090B)),
+        ),
+    ),
     AccentTheme.TEAL to AccentSpec(
         darkAccent = Teal400, onDarkAccent = Ink950, lightAccent = Teal700,
         darkBg = Ink950, lightBg = Mist50,

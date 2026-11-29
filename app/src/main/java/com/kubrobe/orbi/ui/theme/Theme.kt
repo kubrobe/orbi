@@ -76,7 +76,7 @@ val LocalHapticsEnabled = staticCompositionLocalOf { true }
 @Composable
 fun OrbiTheme(
     darkTheme: Boolean,
-    accent: AccentTheme = AccentTheme.TEAL,
+    accent: AccentTheme = AccentTheme.GOLD,
     haptics: Boolean = true,
     content: @Composable () -> Unit,
 ) {

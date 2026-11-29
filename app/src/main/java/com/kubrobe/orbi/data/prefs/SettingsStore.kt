@@ -34,7 +34,7 @@ data class AppSettings(
     /** While the lock is on, show "••••" instead of amounts on the home-screen widget. */
     val widgetHideAmounts: Boolean = false,
     /** Accent color theme (Day 4.5 design upgrade). */
-    val accent: AccentTheme = AccentTheme.TEAL,
+    val accent: AccentTheme = AccentTheme.GOLD,
     /** Light vibration on taps and confirmations. */
     val hapticsEnabled: Boolean = true,
 ) {
@@ -82,7 +82,7 @@ class SettingsStore(private val context: Context) {
             lockTimeoutSec = (prefs[lockTimeoutKey] ?: AppSettings.LOCK_TIMEOUT_DEFAULT)
                 .takeIf { it in AppSettings.LOCK_TIMEOUTS } ?: AppSettings.LOCK_TIMEOUT_DEFAULT,
             widgetHideAmounts = prefs[widgetHideKey] ?: false,
-            accent = enumOr(prefs[accentKey], AccentTheme.TEAL),
+            accent = enumOr(prefs[accentKey], AccentTheme.GOLD),
             hapticsEnabled = prefs[hapticsKey] ?: true,
         )
     }

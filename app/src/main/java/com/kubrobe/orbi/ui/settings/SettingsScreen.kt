@@ -413,6 +413,7 @@ private fun AccentSwatch(accent: AccentTheme, selected: Boolean, onClick: () -> 
     val preview = remember(accent, g.isDark) { glassColorsFor(accent, g.isDark) }
     val name = stringResource(
         when (accent) {
+            AccentTheme.GOLD -> R.string.accent_gold
             AccentTheme.TEAL -> R.string.accent_teal
             AccentTheme.VIOLET -> R.string.accent_violet
             AccentTheme.LIME -> R.string.accent_lime
