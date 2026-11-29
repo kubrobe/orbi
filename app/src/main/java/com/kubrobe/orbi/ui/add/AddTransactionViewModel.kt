@@ -7,6 +7,10 @@ import androidx.lifecycle.viewModelScope
 import com.kubrobe.orbi.R
 import android.net.Uri
 import com.kubrobe.orbi.data.OrbiRepository
+import com.kubrobe.orbi.data.ai.AiClient
+import com.kubrobe.orbi.data.ai.AiResult
+import com.kubrobe.orbi.data.prefs.SettingsStore
+import kotlinx.coroutines.flow.map
 import com.kubrobe.orbi.data.receipts.ReceiptScanner
 import com.kubrobe.orbi.data.receipts.ReceiptStore
 import com.kubrobe.orbi.domain.ReceiptScan
@@ -52,6 +56,17 @@ data class AddForm(
     val savedType: TxType? = null,
 )
 
+/** The optional AI category hint under the note field. Never blocks saving; failures just hide it. */
+sealed interface AddAi {
+    /** AI isn't set up: show nothing. */
+    data object Off : AddAi
+    /** Set up, but "Share notes and amounts" is off, so the note is never sent. */
+    data object NeedsSharing : AddAi
+    data object Idle : AddAi
+    data object Loading : AddAi
+    data class Suggested(val categoryId: Long) : AddAi
+}
+
 data class AddUiState(
     val form: AddForm = AddForm(),
     val wallets: List<WalletWithBalance> = emptyList(),
@@ -66,7 +81,42 @@ class AddTransactionViewModel(
     private val repository: OrbiRepository,
     private val receipts: ReceiptStore,
     private val scanner: ReceiptScanner,
+    private val ai: AiClient,
+    private val settings: SettingsStore,
 ) : ViewModel() {
+
+    private val aiResult = MutableStateFlow<AddAi>(AddAi.Idle)
+
+    /** Mode follows the settings; the actual result shows only in the READY mode. */
+    val aiHint: StateFlow<AddAi> = combine(settings.settings.map { s ->
+        when {
+            !s.aiConfigured -> AddAi.Off
+            !s.aiShareDetails -> AddAi.NeedsSharing
+            else -> null
+        }
+    }, aiResult) { mode, result -> mode ?: result }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AddAi.Off)
+
+    /** Asks the AI which category fits the shop or note. Called by the screen after the person stops typing. */
+    fun suggestCategory(note: String, categories: List<Pair<Long, String>>) {
+        val text = note.trim()
+        if (text.length < 3 || categories.isEmpty() || form.value.type != TxType.EXPENSE) {
+            aiResult.value = AddAi.Idle
+            return
+        }
+        aiResult.value = AddAi.Loading
+        viewModelScope.launch {
+            val r = ai.categorize(text, categories.map { it.second })
+            aiResult.value = (r as? AiResult.Ok)?.value
+                ?.let { name -> categories.firstOrNull { it.second.equals(name, ignoreCase = true) } }
+                ?.let { AddAi.Suggested(it.first) } ?: AddAi.Idle
+        }
+    }
+
+    fun acceptSuggestion(categoryId: Long) {
+        onCategory(categoryId)
+        aiResult.value = AddAi.Idle
+    }
 
     private val initialType: TxType = savedStateHandle.get<String>(ARG_TYPE)
         ?.let { raw -> TxType.entries.firstOrNull { it.name == raw } }

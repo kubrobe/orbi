@@ -8,6 +8,7 @@ import com.kubrobe.orbi.data.OrbiRepository
 import com.kubrobe.orbi.data.ai.AiClient
 import com.kubrobe.orbi.data.ai.AiProblem
 import com.kubrobe.orbi.data.ai.AiResult
+import com.kubrobe.orbi.data.db.WalletType
 import com.kubrobe.orbi.data.prefs.AppSettings
 import com.kubrobe.orbi.data.prefs.SettingsStore
 import com.kubrobe.orbi.data.rates.RatesRepository
@@ -111,8 +112,26 @@ class ChatViewModel(
             expenses.sortedByDescending { it.occurredAt }.take(AiContext.MAX_DETAIL_LINES)
                 .map { tx -> (tx.note ?: name(tx.categoryId)) to Money.format(tx.amountMinor, tx.currency, uzs) }
         } else null
+        // Balances by kind of wallet (Cash, Card, E-wallet) so the AI can see e.g. the cash on hand. Wallet names stay on the phone.
+        val wallets = repository.walletsWithBalance.first()
+        val balances = wallets
+            .groupBy { it.wallet.type to it.wallet.currency }
+            .map { (key, list) ->
+                val kind = app.getString(
+                    when (key.first) {
+                        WalletType.CASH -> R.string.wallet_type_cash
+                        WalletType.CARD -> R.string.wallet_type_card
+                        WalletType.EWALLET -> R.string.wallet_type_ewallet
+                    },
+                )
+                "$kind (${key.second.name})" to Money.format(list.sumOf { it.balanceMinor }, key.second, uzs)
+            }
+        val totalBalance = wallets
+            .mapNotNull { w -> table.convert(w.balanceMinor, w.wallet.currency, s.mainCurrency) }
+            .sum()
+            .let { Money.format(it, s.mainCurrency, uzs) }
         val label = "${period.start.format(DateTimeFormatter.ISO_LOCAL_DATE)} to ${period.endExclusive.minusDays(1).format(DateTimeFormatter.ISO_LOCAL_DATE)}" +
             " (currency: ${if (s.mainCurrency == CurrencyCode.UZS) "so'm" else s.mainCurrency.name})"
-        return AiContext.build(label, totals, budgetLine, details)
+        return AiContext.build(label, totals, budgetLine, details, balances, totalBalance)
     }
 }

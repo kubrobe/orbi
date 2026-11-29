@@ -159,6 +159,15 @@ fun HomeScreen(
                 SetBudgetCard(onSetBudget = onOpenSettings, modifier = Modifier.enterAnimation(2))
             }
         }
+        item(key = "askAi") {
+            InboxCard(
+                icon = Icons.Rounded.AutoAwesome,
+                title = stringResource(R.string.chat_title),
+                body = stringResource(R.string.home_ask_ai_body),
+                onClick = onOpenChat,
+                modifier = Modifier.enterAnimation(2),
+            )
+        }
         monthWin?.let { day ->
             item(key = "monthWin") {
                 InboxCard(
@@ -256,7 +265,6 @@ fun HomeScreen(
                 GlassChip(stringResource(R.string.budgets_title), selected = false, onClick = onOpenBudgets, icon = Icons.Rounded.DonutLarge)
                 GlassChip(stringResource(R.string.debts_title), selected = false, onClick = onOpenDebts, icon = Icons.Rounded.Handshake)
                 GlassChip(stringResource(R.string.rates_title), selected = false, onClick = onOpenRates, icon = Icons.Rounded.CurrencyExchange)
-                GlassChip(stringResource(R.string.chat_title), selected = false, onClick = onOpenChat, icon = Icons.Rounded.AutoAwesome)
             }
         }
         item(key = "recentHeader") {
