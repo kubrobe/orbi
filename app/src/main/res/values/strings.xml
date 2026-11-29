@@ -379,6 +379,11 @@
     <string name="widget_preview_amount">1 250 000 so‘m</string>
     <string name="widget_preview_button">+ Expense</string>
     <string name="widget_over_by">Over by %1$s</string>
+    <string name="widget_spent_today">Spent today</string>
+    <string name="widget_recent">Recent</string>
+    <string name="widget_budget_used">%1$d%% of budget used</string>
+    <string name="widget_tap_hide">Tap to hide or show amounts</string>
+    <string name="widget_no_expenses">No expenses yet</string>
     <string name="settings_accent">Accent color</string>
     <string name="accent_teal">Teal</string>
     <string name="accent_violet">Violet</string>

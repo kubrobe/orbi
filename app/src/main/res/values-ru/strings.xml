@@ -373,6 +373,11 @@
     <string name="widget_preview_amount">1 250 000 сум</string>
     <string name="widget_preview_button">+ Расход</string>
     <string name="widget_over_by">Превышено на %1$s</string>
+    <string name="widget_spent_today">Потрачено сегодня</string>
+    <string name="widget_recent">Недавние</string>
+    <string name="widget_budget_used">Бюджет использован на %1$d%%</string>
+    <string name="widget_tap_hide">Нажмите, чтобы скрыть или показать суммы</string>
+    <string name="widget_no_expenses">Расходов пока нет</string>
     <string name="settings_accent">Акцентный цвет</string>
     <string name="accent_teal">Бирюзовый</string>
     <string name="accent_violet">Фиолетовый</string>

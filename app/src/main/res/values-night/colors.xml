@@ -3,12 +3,13 @@
     <color name="launch_background">#000000</color>
 
     <!-- Home-screen widget (dark). -->
-    <color name="widget_bg_top">#E61F1A0F</color>
-    <color name="widget_bg_bottom">#F00F0F13</color>
-    <color name="widget_border">#66F5C451</color>
-    <color name="widget_text">#FFFBF0</color>
-    <color name="widget_text_secondary">#D6C9A8</color>
-    <color name="widget_accent">#F5C451</color>
-    <color name="widget_on_accent">#14110A</color>
+    <color name="widget_bg_top">#EB0A0A0C</color>
+    <color name="widget_bg_bottom">#F5000000</color>
+    <color name="widget_border">#33FFFFFF</color>
+    <color name="widget_text">#F4F4F5</color>
+    <color name="widget_text_secondary">#B4B4BC</color>
+    <color name="widget_accent">#D4D4D8</color>
+    <color name="widget_on_accent">#0B0B0D</color>
+    <color name="widget_chip">#1FFFFFFF</color>
     <color name="widget_warning">#FDA4AF</color>
 </resources>

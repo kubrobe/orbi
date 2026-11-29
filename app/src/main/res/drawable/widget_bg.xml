@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Frosted-glass card for the widget: translucent gold-tinted gradient + light top edge (see design-system/MASTER.md). -->
+<!-- Frosted-glass card for the widget: neutral translucent gradient (black in dark mode) + light top edge (see design-system/MASTER.md). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <corners android:radius="24dp" />
     <gradient

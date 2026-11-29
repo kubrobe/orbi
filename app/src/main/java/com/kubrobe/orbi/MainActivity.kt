@@ -37,6 +37,9 @@ class MainActivity : AppCompatActivity() {
     /** Set from the launching intent; OrbiAppUi navigates once and clears it. */
     private val launchAction = MutableStateFlow<LaunchAction?>(null)
 
+    /** Category the widget's quick button asked for (Add screen opens with it chosen). */
+    private val launchCategory = MutableStateFlow<Long?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -44,7 +47,10 @@ class MainActivity : AppCompatActivity() {
         val container = (application as OrbiApp).container
         val settingsStore = container.settings
         val lock = container.appLock
-        if (savedInstanceState == null) launchAction.value = parseAction(intent)
+        if (savedInstanceState == null) {
+            launchAction.value = parseAction(intent)
+            launchCategory.value = parseCategory(intent)
+        }
 
         // While the lock is on: no screenshots or screen recording of Orbi.
         lifecycleScope.launch {
@@ -60,6 +66,7 @@ class MainActivity : AppCompatActivity() {
             val settings by settingsStore.settings.collectAsStateWithLifecycle(initialValue = AppSettings())
             val lockState by lock.state.collectAsStateWithLifecycle()
             val action by launchAction.collectAsStateWithLifecycle()
+            val category by launchCategory.collectAsStateWithLifecycle()
             val dark = when (settings.themeMode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
@@ -76,7 +83,11 @@ class MainActivity : AppCompatActivity() {
                         Box(if (locked) Modifier.clearAndSetSemantics {} else Modifier) {
                             OrbiAppUi(
                                 launchAction = if (locked) null else action,
-                                onLaunchActionHandled = { launchAction.value = null },
+                                launchCategoryId = category,
+                                onLaunchActionHandled = {
+                                    launchAction.value = null
+                                    launchCategory.value = null
+                                },
                             )
                         }
                         if (locked) {
@@ -92,7 +103,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        parseAction(intent)?.let { launchAction.value = it }
+        parseAction(intent)?.let {
+            launchAction.value = it
+            launchCategory.value = parseCategory(intent)
+        }
     }
 
     override fun onStart() {
@@ -105,6 +119,9 @@ class MainActivity : AppCompatActivity() {
         if (!isChangingConfigurations) (application as OrbiApp).container.appLock.onLeftScreen()
     }
 
+    private fun parseCategory(intent: Intent?): Long? =
+        intent?.getLongExtra(EXTRA_CATEGORY, -1L)?.takeIf { it > 0 }
+
     /** Only known values are accepted; anything else opens Orbi normally. */
     private fun parseAction(intent: Intent?): LaunchAction? {
         val raw = intent?.getStringExtra(EXTRA_ACTION) ?: return null
@@ -113,10 +130,12 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_ACTION = "com.kubrobe.orbi.action"
+        const val EXTRA_CATEGORY = "com.kubrobe.orbi.category"
 
-        fun intentFor(context: android.content.Context, action: LaunchAction): Intent =
+        fun intentFor(context: android.content.Context, action: LaunchAction, categoryId: Long? = null): Intent =
             Intent(context, MainActivity::class.java)
                 .putExtra(EXTRA_ACTION, action.name)
+                .apply { if (categoryId != null) putExtra(EXTRA_CATEGORY, categoryId) }
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
     }
 }

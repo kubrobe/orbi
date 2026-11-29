@@ -34,6 +34,8 @@ data class AppSettings(
     val lockTimeoutSec: Int = LOCK_TIMEOUT_DEFAULT,
     /** While the lock is on, show "••••" instead of amounts on the home-screen widget. */
     val widgetHideAmounts: Boolean = false,
+    /** Tapped on the widget itself: hides amounts there whether or not the lock is on. */
+    val widgetMasked: Boolean = false,
     /** Accent color theme (Day 4.5 design upgrade). */
     val accent: AccentTheme = AccentTheme.GRAPHITE,
     /** Light vibration on taps and confirmations. */
@@ -56,7 +58,7 @@ data class AppSettings(
     val aiConfigured: Boolean get() = aiUrl.isNotBlank() && aiToken.isNotBlank()
 
     /** Amounts on the widget are hidden only while the lock is actually on. */
-    val widgetAmountsHidden: Boolean get() = lockEnabled && widgetHideAmounts
+    val widgetAmountsHidden: Boolean get() = widgetMasked || (lockEnabled && widgetHideAmounts)
 
     companion object {
         /** Choices offered in Settings: immediately, 30 s, 1 min, 5 min. */
@@ -81,6 +83,7 @@ class SettingsStore(private val context: Context) {
     private val lockEnabledKey = booleanPreferencesKey("lock_enabled")
     private val lockTimeoutKey = intPreferencesKey("lock_timeout_sec")
     private val widgetHideKey = booleanPreferencesKey("widget_hide_amounts")
+    private val widgetMaskedKey = booleanPreferencesKey("widget_masked")
     private val accentKey = stringPreferencesKey("accent_theme")
     private val hapticsKey = booleanPreferencesKey("haptics_enabled")
     private val reminderKey = booleanPreferencesKey("reminder_enabled")
@@ -104,6 +107,7 @@ class SettingsStore(private val context: Context) {
             lockTimeoutSec = (prefs[lockTimeoutKey] ?: AppSettings.LOCK_TIMEOUT_DEFAULT)
                 .takeIf { it in AppSettings.LOCK_TIMEOUTS } ?: AppSettings.LOCK_TIMEOUT_DEFAULT,
             widgetHideAmounts = prefs[widgetHideKey] ?: false,
+            widgetMasked = prefs[widgetMaskedKey] ?: false,
             accent = enumOr(prefs[accentKey], AccentTheme.GRAPHITE),
             hapticsEnabled = prefs[hapticsKey] ?: true,
             reminderEnabled = prefs[reminderKey] ?: false,
@@ -173,6 +177,10 @@ class SettingsStore(private val context: Context) {
     suspend fun setLockTimeout(seconds: Int) {
         require(seconds in AppSettings.LOCK_TIMEOUTS) { "unsupported lock timeout" }
         context.dataStore.edit { it[lockTimeoutKey] = seconds }
+    }
+
+    suspend fun setWidgetMasked(masked: Boolean) {
+        context.dataStore.edit { it[widgetMaskedKey] = masked }
     }
 
     suspend fun setWidgetHideAmounts(hide: Boolean) {
