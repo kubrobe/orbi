@@ -360,6 +360,8 @@
     <string name="home_goal_start_body">Katta narsa uchun pul ajrating va har oy qancha jamg‘arish kerakligini ko‘ring.</string>
     <string name="widget_name">Orbi balanslari</string>
     <string name="widget_description">Hamyon balanslari, bugun xavfsiz sarflash summasi va tezkor + Xarajat tugmasi</string>
+    <string name="widget_preview_amount">1 250 000 so‘m</string>
+    <string name="widget_preview_button">+ Xarajat</string>
     <string name="widget_over_by">%1$s ga oshdi</string>
     <string name="settings_accent">Urg‘u rangi</string>
     <string name="accent_teal">Firuza</string>

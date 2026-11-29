@@ -30,6 +30,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import com.kubrobe.orbi.ui.theme.LocalReducedMotion
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -220,8 +228,20 @@ fun GlassChip(
     val shape = RoundedCornerShape(50)
     val isSelected = selected
     val haptics = rememberHaptics()
+    // A small springy pop when the chip becomes selected (not on first draw, and not with reduced motion).
+    val reduced = LocalReducedMotion.current
+    val pop = remember { Animatable(1f) }
+    var seenSelected by remember { mutableStateOf(isSelected) }
+    LaunchedEffect(isSelected) {
+        if (isSelected && !seenSelected && !reduced) {
+            pop.snapTo(0.9f)
+            pop.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = 500f))
+        }
+        seenSelected = isSelected
+    }
     Row(
         modifier
+            .graphicsLayer { scaleX = pop.value; scaleY = pop.value }
             .heightIn(min = 48.dp)
             .clip(shape)
             .background(if (isSelected) bg else g.glassFillTop)

@@ -376,6 +376,8 @@
     <string name="home_goal_start_body">Set money aside for something big and see how much to save each month.</string>
     <string name="widget_name">Orbi balances</string>
     <string name="widget_description">Wallet balances, safe to spend today and a quick + Expense button</string>
+    <string name="widget_preview_amount">1 250 000 so‘m</string>
+    <string name="widget_preview_button">+ Expense</string>
     <string name="widget_over_by">Over by %1$s</string>
     <string name="settings_accent">Accent color</string>
     <string name="accent_teal">Teal</string>

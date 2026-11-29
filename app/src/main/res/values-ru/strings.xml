@@ -370,6 +370,8 @@
     <string name="home_goal_start_body">Откладывайте на что-то большое и смотрите, сколько копить в месяц.</string>
     <string name="widget_name">Балансы Orbi</string>
     <string name="widget_description">Балансы кошельков, сколько можно потратить сегодня и кнопка + Расход</string>
+    <string name="widget_preview_amount">1 250 000 сум</string>
+    <string name="widget_preview_button">+ Расход</string>
     <string name="widget_over_by">Превышено на %1$s</string>
     <string name="settings_accent">Акцентный цвет</string>
     <string name="accent_teal">Бирюзовый</string>
