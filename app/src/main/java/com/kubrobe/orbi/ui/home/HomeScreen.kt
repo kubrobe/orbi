@@ -117,6 +117,7 @@ fun HomeScreen(
     val introDismissed by viewModel.captureIntroDismissed.collectAsStateWithLifecycle()
     val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
     val monthWin by viewModel.monthWin.collectAsStateWithLifecycle()
+    val streak by viewModel.streak.collectAsStateWithLifecycle()
     val pullState = androidx.compose.material3.pulltorefresh.rememberPullToRefreshState()
     val g = LocalGlass.current
     val context = LocalContext.current
@@ -168,6 +169,9 @@ fun HomeScreen(
                     modifier = Modifier.animateItem(),
                 )
             }
+        }
+        if (streak.current >= 2) {
+            item(key = "streak") { StreakCard(streak, Modifier.animateItem()) }
         }
         insightLine?.let { text ->
             item(key = "insight") { InsightCard(text.first, text.second, Modifier.animateItem()) }

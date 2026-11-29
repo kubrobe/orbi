@@ -102,6 +102,9 @@ interface TransactionDao {
     )
     fun observeExpensesBetween(fromInclusive: Long, toExclusive: Long): Flow<List<TransactionEntity>>
 
+    @Query("SELECT createdAt FROM transactions WHERE createdAt >= :fromInclusive")
+    fun observeCreatedSince(fromInclusive: Long): Flow<List<Long>>
+
     @Query("SELECT COUNT(*) FROM transactions")
     fun observeCount(): Flow<Int>
 

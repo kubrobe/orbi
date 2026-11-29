@@ -499,6 +499,9 @@
     <string name="voice_title">Скажите голосом (сумма и заметка)</string>
     <string name="voice_prompt">Скажите, например: «кофе 15 тысяч»</string>
     <string name="voice_missing">На этом телефоне нет распознавания речи. Введите сумму вручную.</string>
+    <string name="streak_title">Серия: %1$d дн. подряд</string>
+    <string name="streak_done">Сегодня записано. Загляните завтра, чтобы продолжить.</string>
+    <string name="streak_keep">Запишите что-нибудь сегодня, чтобы не прервать серию.</string>
     <string name="insight_more">На %2$s вы потратили на %1$d%% больше, чем неделей раньше.</string>
     <string name="insight_less">На %2$s вы потратили на %1$d%% меньше, чем неделей раньше.</string>
     <string name="weekly_total">Потрачено за 7 дней: %1$s</string>
