@@ -13,8 +13,8 @@ android {
         applicationId = "com.kubrobe.orbi"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.6.1-widget"
+        versionCode = 8
+        versionName = "0.7.0"
         vectorDrawables { useSupportLibrary = true }
         // Only ship the languages Orbi supports (English, Uzbek Latin, Russian).
         resourceConfigurations += listOf("en", "uz", "ru")
@@ -30,11 +30,27 @@ android {
         }
     }
 
+    // Release signing comes only from environment variables (GitHub secrets). Nothing secret is in the repo.
+    // Without them the release build is simply left unsigned.
+    val releaseKeystore = System.getenv("ORBI_KEYSTORE_FILE")
+    if (!releaseKeystore.isNullOrBlank()) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("ORBI_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ORBI_KEY_ALIAS")
+                keyPassword = System.getenv("ORBI_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // No code shrinking (kept simple on purpose); the release differs from debug by signing only.
+            isMinifyEnabled = false
+            isShrinkResources = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (!releaseKeystore.isNullOrBlank()) signingConfig = signingConfigs.getByName("release")
         }
     }
 
