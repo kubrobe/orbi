@@ -537,4 +537,12 @@
     <string name="history_no_results">Mos tranzaksiya topilmadi</string>
     <string name="history_results_summary">%1$d ta topildi</string>
     <string name="history_results_spent">sarflandi: %1$s</string>
+    <string name="action_edit">Tahrirlash</string>
+    <string name="add_title_edit">Tranzaksiyani tahrirlash</string>
+    <string name="history_hint_swipe">Tahrirlash uchun o‘ngga, o‘chirish uchun chapga suring. Chekni ko‘rish uchun belgisiga bosing.</string>
+    <string name="month_win_title">O‘tgan oy byudjetdan oshmasdan yakunlandi</string>
+    <string name="month_win_body">Barakalla! Yopish uchun bosing.</string>
+    <string name="wallet_detail_transactions">Tranzaksiyalar</string>
+    <string name="wallet_detail_empty">Bu hamyondagi to‘lov va to‘ldirishlar shu yerda ko‘rinadi.</string>
+    <string name="wallet_detail_missing">Bu hamyon endi mavjud emas.</string>
 </resources>

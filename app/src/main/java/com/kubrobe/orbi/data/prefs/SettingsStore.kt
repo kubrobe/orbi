@@ -43,6 +43,8 @@ data class AppSettings(
     val reminderMinuteOfDay: Int = 21 * 60,
     /** Sunday evening summary: this week against last week. */
     val weeklySummaryEnabled: Boolean = false,
+    /** Start day (epoch day) of the last budget month whose "under budget" celebration was dismissed. */
+    val celebratedPeriodEpochDay: Long = 0L,
 ) {
     val hasBudget: Boolean get() = budgetMinor > 0L
 
@@ -77,6 +79,7 @@ class SettingsStore(private val context: Context) {
     private val reminderKey = booleanPreferencesKey("reminder_enabled")
     private val reminderTimeKey = intPreferencesKey("reminder_minute")
     private val weeklyKey = booleanPreferencesKey("weekly_summary")
+    private val celebratedKey = longPreferencesKey("celebrated_period")
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { prefs ->
         AppSettings(
@@ -96,7 +99,12 @@ class SettingsStore(private val context: Context) {
             reminderEnabled = prefs[reminderKey] ?: false,
             reminderMinuteOfDay = (prefs[reminderTimeKey] ?: (21 * 60)).coerceIn(0, 24 * 60 - 1),
             weeklySummaryEnabled = prefs[weeklyKey] ?: false,
+            celebratedPeriodEpochDay = prefs[celebratedKey] ?: 0L,
         )
+    }
+
+    suspend fun markPeriodCelebrated(epochDay: Long) {
+        context.dataStore.edit { it[celebratedKey] = epochDay }
     }
 
     suspend fun setThemeMode(mode: ThemeMode) {

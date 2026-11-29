@@ -40,6 +40,8 @@ data class AddForm(
     val date: LocalDate = LocalDate.now(),
     @StringRes val error: Int? = null,
     val saving: Boolean = false,
+    /** True while changing an existing transaction (the type can't change then). */
+    val editing: Boolean = false,
     /** Set once the row is stored; the screen then closes itself. */
     val savedType: TxType? = null,
 )
@@ -65,7 +67,40 @@ class AddTransactionViewModel(
 
     private val initialWallet: Long? = savedStateHandle.get<Long>(ARG_WALLET)?.takeIf { it > 0 }
 
-    private val form = MutableStateFlow(AddForm(type = initialType, walletId = initialWallet))
+    /** Set when the screen was opened from a swipe in History to change an existing transaction. */
+    private val editId: Long? = savedStateHandle.get<Long>(ARG_EDIT)?.takeIf { it > 0 }
+    private var originalReceipt: String? = null
+    private var originalOccurredAt: Long = 0L
+    private var originalDate: LocalDate? = null
+
+    private val form = MutableStateFlow(AddForm(type = initialType, walletId = initialWallet, editing = editId != null))
+
+    init {
+        if (editId != null) {
+            viewModelScope.launch {
+                val tx = repository.getTransaction(editId) ?: run {
+                    form.update { it.copy(error = R.string.error_amount) }
+                    return@launch
+                }
+                originalReceipt = tx.receiptPath
+                originalOccurredAt = tx.occurredAt
+                val day = com.kubrobe.orbi.ui.components.epochToLocalDate(tx.occurredAt)
+                originalDate = day
+                form.update {
+                    it.copy(
+                        type = tx.type,
+                        amountText = com.kubrobe.orbi.ui.components.plainAmount(tx.amountMinor, tx.currency),
+                        walletId = tx.walletId,
+                        categoryId = tx.categoryId,
+                        topUpSource = tx.topUpSource,
+                        note = tx.note.orEmpty(),
+                        receiptName = tx.receiptPath,
+                        date = day,
+                    )
+                }
+            }
+        }
+    }
 
     val uiState: StateFlow<AddUiState> = combine(
         form.asStateFlow(),
@@ -104,20 +139,21 @@ class AddTransactionViewModel(
         viewModelScope.launch {
             val name = receipts.save(source)
             val old = form.value.receiptName
-            if (name != null && old != null) receipts.delete(old)
+            // The photo that came with the saved transaction is only dropped by the orphan cleanup after the edit is saved.
+            if (name != null && old != null && old != originalReceipt) receipts.delete(old)
             form.update { it.copy(receiptBusy = false, receiptName = name ?: it.receiptName, receiptFailed = name == null) }
         }
     }
 
     fun removeReceipt() {
-        form.value.receiptName?.let(receipts::delete)
+        form.value.receiptName?.takeIf { it != originalReceipt }?.let(receipts::delete)
         form.update { it.copy(receiptName = null, receiptFailed = false) }
     }
 
     /** A photo that was never saved with an expense is deleted when the screen closes. */
     override fun onCleared() {
         val name = form.value.receiptName
-        if (name != null && form.value.savedType == null) receipts.delete(name)
+        if (name != null && form.value.savedType == null && name != originalReceipt) receipts.delete(name)
         super.onCleared()
     }
 
@@ -148,12 +184,27 @@ class AddTransactionViewModel(
         form.update { it.copy(saving = true) }
         viewModelScope.launch {
             val zone = ZoneId.systemDefault()
-            val occurredAt = if (f.date == LocalDate.now()) {
+            val occurredAt = if (editId != null && f.date == originalDate) {
+                originalOccurredAt
+            } else if (f.date == LocalDate.now()) {
                 System.currentTimeMillis()
             } else {
                 f.date.atTime(LocalTime.NOON).atZone(zone).toInstant().toEpochMilli()
             }
             runCatching {
+                if (editId != null) {
+                    repository.updateTransaction(
+                        id = editId,
+                        walletId = wallet.wallet.id,
+                        categoryId = f.categoryId,
+                        amountMinor = amount!!,
+                        note = f.note,
+                        occurredAt = occurredAt,
+                        topUpSource = f.topUpSource,
+                        receiptPath = if (f.type == TxType.EXPENSE) f.receiptName else null,
+                    )
+                    return@runCatching
+                }
                 repository.addTransaction(
                     walletId = wallet.wallet.id,
                     categoryId = f.categoryId,
@@ -175,5 +226,6 @@ class AddTransactionViewModel(
     companion object {
         const val ARG_TYPE = "type"
         const val ARG_WALLET = "wallet"
+        const val ARG_EDIT = "edit"
     }
 }

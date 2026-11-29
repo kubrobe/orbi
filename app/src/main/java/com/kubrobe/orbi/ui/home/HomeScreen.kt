@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Autorenew
@@ -88,6 +89,7 @@ import com.kubrobe.orbi.ui.theme.display
 import com.kubrobe.orbi.ui.theme.tabular
 import java.time.LocalTime
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     contentPadding: PaddingValues,
@@ -111,6 +113,9 @@ fun HomeScreen(
     val goals by viewModel.goals.collectAsStateWithLifecycle()
     val insights by viewModel.insights.collectAsStateWithLifecycle()
     val introDismissed by viewModel.captureIntroDismissed.collectAsStateWithLifecycle()
+    val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
+    val monthWin by viewModel.monthWin.collectAsStateWithLifecycle()
+    val pullState = androidx.compose.material3.pulltorefresh.rememberPullToRefreshState()
     val g = LocalGlass.current
     val context = LocalContext.current
     var hasAccess by remember { mutableStateOf(CaptureAccess.hasNotificationAccess(context)) }
@@ -120,6 +125,20 @@ fun HomeScreen(
     // insightText reads string resources, so it must be resolved here and not inside the lazy list scope.
     val insightLine = insights?.let { insightText(it, state.categoriesById) }
 
+    Box(Modifier.fillMaxSize()) {
+    androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+        isRefreshing = refreshing,
+        onRefresh = viewModel::refresh,
+        state = pullState,
+        modifier = Modifier.fillMaxSize(),
+        indicator = {
+            com.kubrobe.orbi.ui.components.OrbitRefreshIndicator(
+                state = pullState,
+                isRefreshing = refreshing,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = contentPadding.calculateTopPadding()),
+            )
+        },
+    ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = contentPadding,
@@ -135,6 +154,17 @@ fun HomeScreen(
                 SafeToSpendCard(budget, state.mainCurrency, onClick = onOpenSettings, modifier = Modifier.enterAnimation(2))
             } else if (state.loaded) {
                 SetBudgetCard(onSetBudget = onOpenSettings, modifier = Modifier.enterAnimation(2))
+            }
+        }
+        monthWin?.let { day ->
+            item(key = "monthWin") {
+                InboxCard(
+                    icon = Icons.Rounded.EmojiEvents,
+                    title = stringResource(R.string.month_win_title),
+                    body = stringResource(R.string.month_win_body),
+                    onClick = { viewModel.dismissMonthWin(day) },
+                    modifier = Modifier.animateItem(),
+                )
             }
         }
         insightLine?.let { text ->
@@ -247,6 +277,9 @@ fun HomeScreen(
                 modifier = Modifier.animateItem(),
             )
         }
+    }
+    }
+    com.kubrobe.orbi.ui.components.GoldConfetti(trigger = monthWin, reduced = com.kubrobe.orbi.ui.theme.LocalReducedMotion.current)
     }
 }
 

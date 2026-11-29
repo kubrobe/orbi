@@ -85,6 +85,9 @@ interface CategoryDao {
 
 @Dao
 interface TransactionDao {
+    @Update
+    suspend fun update(tx: TransactionEntity)
+
     @Query("SELECT * FROM transactions ORDER BY occurredAt DESC, id DESC LIMIT :limit")
     fun observeRecent(limit: Int): Flow<List<TransactionEntity>>
 

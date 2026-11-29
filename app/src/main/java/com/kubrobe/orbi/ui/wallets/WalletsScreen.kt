@@ -5,6 +5,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
+import com.kubrobe.orbi.ui.components.sharedWalletCard
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.SnackbarDuration
@@ -77,6 +79,8 @@ import com.kubrobe.orbi.ui.theme.tabular
 @Composable
 fun WalletsScreen(
     contentPadding: PaddingValues,
+    onOpenWallet: (Long) -> Unit,
+    visibilityScope: androidx.compose.animation.AnimatedVisibilityScope?,
     viewModel: WalletsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -106,7 +110,12 @@ fun WalletsScreen(
         }
         items(state.wallets, key = { it.wallet.id }) { item ->
             val index = state.wallets.indexOf(item)
-            WalletRow(item, onClick = { editingId = item.wallet.id }, modifier = Modifier.enterAnimation(index + 1).animateItem())
+            WalletRow(
+                item,
+                onClick = { onOpenWallet(item.wallet.id) },
+                onEdit = { editingId = item.wallet.id },
+                modifier = Modifier.enterAnimation(index + 1).animateItem().sharedWalletCard(item.wallet.id, visibilityScope),
+            )
         }
         if (state.wallets.size >= 2) {
             item(key = "transferButton") {
@@ -171,7 +180,7 @@ fun WalletsScreen(
 }
 
 @Composable
-private fun WalletRow(item: WalletWithBalance, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun WalletRow(item: WalletWithBalance, onClick: () -> Unit, onEdit: () -> Unit, modifier: Modifier = Modifier) {
     val g = LocalGlass.current
     GlassCard(modifier.fillMaxWidth(), onClick = onClick) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -190,7 +199,9 @@ private fun WalletRow(item: WalletWithBalance, onClick: () -> Unit, modifier: Mo
                 style = MaterialTheme.typography.titleMedium.tabular(),
                 color = if (item.balanceMinor < 0) g.expense else g.textPrimary,
             )
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = g.textSecondary)
+            IconButton(onClick = onEdit) {
+                Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.wallet_edit), tint = g.textSecondary)
+            }
         }
     }
 }

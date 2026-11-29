@@ -180,7 +180,13 @@ fun AddTransactionScreen(
             }
             Crossfade(targetState = form.type, label = "title") { type ->
                 Text(
-                    stringResource(if (type == TxType.EXPENSE) R.string.add_title_expense else R.string.add_title_topup),
+                    stringResource(
+                        when {
+                            form.editing -> R.string.add_title_edit
+                            type == TxType.EXPENSE -> R.string.add_title_expense
+                            else -> R.string.add_title_topup
+                        },
+                    ),
                     style = MaterialTheme.typography.titleLarge,
                     color = g.textPrimary,
                 )
@@ -195,7 +201,8 @@ fun AddTransactionScreen(
                 .padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // An existing transaction keeps its direction; to flip it, delete it and add a new one.
+            if (!form.editing) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 GlassChip(
                     label = stringResource(R.string.type_expense),
                     selected = form.type == TxType.EXPENSE,

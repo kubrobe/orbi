@@ -549,4 +549,12 @@
     <string name="history_no_results">Ничего не найдено</string>
     <string name="history_results_summary">Найдено: %1$d</string>
     <string name="history_results_spent">потрачено: %1$s</string>
+    <string name="action_edit">Изменить</string>
+    <string name="add_title_edit">Изменить операцию</string>
+    <string name="history_hint_swipe">Смахните вправо, чтобы изменить, влево, чтобы удалить. Нажмите на значок чека, чтобы открыть его.</string>
+    <string name="month_win_title">Прошлый месяц уложились в бюджет</string>
+    <string name="month_win_body">Отлично! Нажмите, чтобы закрыть.</string>
+    <string name="wallet_detail_transactions">Операции</string>
+    <string name="wallet_detail_empty">Платежи и пополнения этого кошелька появятся здесь.</string>
+    <string name="wallet_detail_missing">Этого кошелька больше нет.</string>
 </resources>

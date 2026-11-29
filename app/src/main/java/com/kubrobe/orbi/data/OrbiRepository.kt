@@ -85,6 +85,44 @@ class OrbiRepository(private val db: OrbiDatabase) {
         return existing
     }
 
+    suspend fun getTransaction(id: Long): TransactionEntity? = db.transactionDao().getById(id)
+
+    /**
+     * Changes an existing transaction. Same checks as [addTransaction]; the id, creation time, source and
+     * external reference stay, so an auto-captured payment is never captured again after it was edited.
+     */
+    suspend fun updateTransaction(
+        id: Long,
+        walletId: Long,
+        categoryId: Long?,
+        amountMinor: Long,
+        note: String?,
+        occurredAt: Long,
+        topUpSource: TopUpSource?,
+        receiptPath: String?,
+    ) {
+        val existing = requireNotNull(db.transactionDao().getById(id)) { "unknown transaction" }
+        require(amountMinor > 0) { "amount must be positive" }
+        val wallet = requireNotNull(db.walletDao().getById(walletId)) { "unknown wallet" }
+        // Moving to another wallet is fine, but an archived one cannot receive money.
+        require(!wallet.archived || wallet.id == existing.walletId) { "wallet is archived" }
+        if (existing.type == TxType.EXPENSE) require(categoryId != null) { "expense needs a category" }
+        require(receiptPath == null || (existing.type == TxType.EXPENSE && ReceiptStore.isValidName(receiptPath))) { "bad receipt" }
+        val cleanNote = note?.trim()?.take(MAX_NOTE_LENGTH)?.ifEmpty { null }
+        db.transactionDao().update(
+            existing.copy(
+                walletId = walletId,
+                categoryId = if (existing.type == TxType.TOP_UP) null else categoryId,
+                amountMinor = amountMinor,
+                currency = wallet.currency,
+                note = cleanNote,
+                occurredAt = occurredAt,
+                topUpSource = if (existing.type == TxType.TOP_UP) topUpSource else null,
+                receiptPath = receiptPath,
+            )
+        )
+    }
+
     suspend fun restoreTransaction(tx: TransactionEntity) {
         db.transactionDao().insert(tx)
     }
