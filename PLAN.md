@@ -41,7 +41,13 @@ AGP 8.7.3 · Kotlin 2.1.0 · KSP 2.1.0-1.0.29 · Compose BOM 2024.12.01 · Room 
 
 ## Ideas parked
 - "Don't count in budget" flag for big one-off payments (e.g. a university contract payment).
-- Edit a transaction (category/amount/date) — currently only delete + re-add.
+
+## Round 3 (stacked PRs #4 A, #5 B, #6 C, #7 D; merge in that order)
+- A money core: category budgets (80% warning), wallet transfers, debts with reminders, rates screen. DB v6.
+- B smart tools: SMS inbox (RECEIVE_SMS, off by default, listed senders only, confirm first; sideload only), receipt photos (private, ~300 KB), weekly insight card + Sunday summary, daily reminder. DB v7.
+- C data: password-encrypted .orbi backup (PBKDF2 + AES-GCM) with restore, CSV export, History search and filters.
+- D UI: swipe edit/delete with undo, edit a transaction, wallet detail with shared-element card, orbit pull-to-refresh, gold confetti when a month ends under budget, animated Stats charts, gold widget.
+- Not verified on a device: SMS delivery, camera, file pickers, restore, shared transition and swipe feel. Day 5 (cloud backup, AI proxy) comes after this lands.
 
 ## Rules
 - Follow `design-system/MASTER.md` and the `ui-ux-pro-max-mobile` checklist.
