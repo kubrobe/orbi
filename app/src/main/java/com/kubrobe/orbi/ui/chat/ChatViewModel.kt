@@ -70,12 +70,20 @@ class ChatViewModel(
     fun send(question: String) {
         val clean = question.trim().take(500)
         if (clean.isEmpty() || _state.value.sending) return
+        // Recent turns give the AI memory of the conversation; failed attempts are left out.
+        val history = _state.value.messages.mapNotNull { m ->
+            when (m) {
+                is ChatMessage.Mine -> true to m.text
+                is ChatMessage.Answer -> false to m.text
+                is ChatMessage.Problem -> null
+            }
+        }.takeLast(6)
         _state.update { it.copy(messages = it.messages + ChatMessage.Mine(clean), sending = true) }
         viewModelScope.launch {
             val context = runCatching { buildContext(settings.settings.first()) }.getOrNull()
             val reply = if (context == null) {
                 ChatMessage.Problem(AiProblem.FAILED)
-            } else when (val r = ai.chat(clean, context)) {
+            } else when (val r = ai.chat(clean, context, history)) {
                 is AiResult.Ok -> ChatMessage.Answer(r.value)
                 is AiResult.Failed -> ChatMessage.Problem(r.problem)
             }

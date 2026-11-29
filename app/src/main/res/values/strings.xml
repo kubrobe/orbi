@@ -608,8 +608,8 @@
     <string name="chat_not_set_up_title">AI is not set up</string>
     <string name="chat_not_set_up_body">Add your proxy address and token in Settings to ask questions about your spending.</string>
     <string name="chat_open_settings">Open Settings</string>
-    <string name="chat_privacy_totals">Each question sends this month\'s category totals and your balances by kind of wallet (Cash, Card…) to your AI proxy. No wallet names.</string>
-    <string name="chat_privacy_details">Each question sends this month\'s category totals, your balances by kind of wallet, plus recent payment names and amounts to your AI proxy.</string>
+    <string name="chat_privacy_totals">Each question sends this month\'s category totals and your balances by kind of wallet (Cash, Card…) to your AI proxy. No wallet names. The last few messages of this chat are sent too.</string>
+    <string name="chat_privacy_details">Each question sends this month\'s category totals, your balances by kind of wallet, plus recent payment names and amounts to your AI proxy. The last few messages of this chat are sent too.</string>
     <string name="chat_hello">Ask about this month\'s spending. I can read your summary but I can\'t change anything.</string>
     <string name="chat_idea_top">Where did most of my money go?</string>
     <string name="chat_idea_track">Am I on track with my budget?</string>

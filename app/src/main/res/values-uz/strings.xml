@@ -592,8 +592,8 @@
     <string name="chat_not_set_up_title">AI sozlanmagan</string>
     <string name="chat_not_set_up_body">Xarajatlaringiz haqida so‘rash uchun Sozlamalarda proksi manzili va tokenni kiriting.</string>
     <string name="chat_open_settings">Sozlamalarni ochish</string>
-    <string name="chat_privacy_totals">Har bir savol bilan shu oy toifalar bo‘yicha jami summalar va hamyon turlari (Naqd, Karta…) bo‘yicha qoldiq AI proksi’ngizga yuboriladi. Hamyon nomlari yuborilmaydi.</string>
-    <string name="chat_privacy_details">Har bir savol bilan shu oy toifalar bo‘yicha jami summalar, hamyon turlari bo‘yicha qoldiq hamda so‘nggi to‘lov nomlari va summalari AI proksi’ngizga yuboriladi.</string>
+    <string name="chat_privacy_totals">Har bir savol bilan shu oy toifalar bo‘yicha jami summalar va hamyon turlari (Naqd, Karta…) bo‘yicha qoldiq AI proksi’ngizga yuboriladi. Hamyon nomlari yuborilmaydi. Shu suhbatning oxirgi bir necha xabari ham yuboriladi.</string>
+    <string name="chat_privacy_details">Har bir savol bilan shu oy toifalar bo‘yicha jami summalar, hamyon turlari bo‘yicha qoldiq hamda so‘nggi to‘lov nomlari va summalari AI proksi’ngizga yuboriladi. Shu suhbatning oxirgi bir necha xabari ham yuboriladi.</string>
     <string name="chat_hello">Shu oydagi xarajatlar haqida so‘rang. Men xulosani o‘qiy olaman, lekin hech narsani o‘zgartira olmayman.</string>
     <string name="chat_idea_top">Pulim ko‘proq nimaga ketdi?</string>
     <string name="chat_idea_track">Byudjetga sig‘ayapmanmi?</string>

@@ -35,8 +35,13 @@ class AiClient(private val settings: SettingsStore) {
         }
     }
 
-    suspend fun chat(question: String, context: String): AiResult<String> {
-        val body = JSONObject().put("question", question.take(500)).put("context", context)
+    /** [history] is the recent conversation as (fromUser, text) pairs, oldest first, not including [question]. */
+    suspend fun chat(question: String, context: String, history: List<Pair<Boolean, String>> = emptyList()): AiResult<String> {
+        val turns = JSONArray()
+        history.takeLast(MAX_HISTORY).forEach { (fromUser, text) ->
+            turns.put(JSONObject().put("role", if (fromUser) "user" else "model").put("text", text.take(600)))
+        }
+        val body = JSONObject().put("question", question.take(500)).put("context", context).put("history", turns)
         return post("/v1/chat", body) { json -> json.optString("answer") }
             .let { r -> if (r is AiResult.Ok && r.value.isBlank()) AiResult.Failed(AiProblem.FAILED) else r }
     }
@@ -91,5 +96,6 @@ class AiClient(private val settings: SettingsStore) {
 
     private companion object {
         const val MAX_BODY_BYTES = 64 * 1024
+        const val MAX_HISTORY = 6
     }
 }
