@@ -20,6 +20,16 @@ android {
         resourceConfigurations += listOf("en", "uz", "ru")
     }
 
+    // One fixed debug key (a public test key, never used for release) so every CI build installs over the last one.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true

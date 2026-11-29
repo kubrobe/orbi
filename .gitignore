@@ -15,3 +15,4 @@
 # Secrets: never commit API keys
 secrets.properties
 .env
+!app/debug.keystore
