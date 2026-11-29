@@ -9,6 +9,12 @@ import com.kubrobe.orbi.data.capture.CaptureRepository
 import com.kubrobe.orbi.data.capture.CaptureSettings
 import com.kubrobe.orbi.data.db.OrbiDatabase
 import com.kubrobe.orbi.data.goals.GoalRepository
+import com.kubrobe.orbi.data.planning.BudgetWatcher
+import com.kubrobe.orbi.data.planning.CategoryBudgetRepository
+import com.kubrobe.orbi.data.planning.DebtReminderScheduler
+import com.kubrobe.orbi.data.planning.DebtRepository
+import com.kubrobe.orbi.data.planning.PlanningNotifier
+import com.kubrobe.orbi.data.planning.TransferRepository
 import com.kubrobe.orbi.data.prefs.SettingsStore
 import com.kubrobe.orbi.data.rates.RatesRepository
 import com.kubrobe.orbi.data.recurring.RecurringNotifier
@@ -31,6 +37,9 @@ class AppContainer(app: Application) {
     val captureRepository: CaptureRepository by lazy { CaptureRepository(database, repository) }
     val recurringRepository: RecurringRepository by lazy { RecurringRepository(database, repository) }
     val goalRepository: GoalRepository by lazy { GoalRepository(database) }
+    val categoryBudgetRepository: CategoryBudgetRepository by lazy { CategoryBudgetRepository(database) }
+    val transferRepository: TransferRepository by lazy { TransferRepository(database) }
+    val debtRepository: DebtRepository by lazy { DebtRepository(database) }
 
     /** App-wide scope for small background jobs (rate refresh). Lives as long as the process. */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -52,6 +61,10 @@ class OrbiApp : Application() {
         CaptureAccess.requestRebind(this)
         // Keep the home-screen widget in step with the data while Orbi's process runs.
         WidgetUpdater.start(this, container.appScope, container.repository, container.settings, container.rates)
+        // Category budgets (80% warning) and debt reminders.
+        PlanningNotifier.createChannels(this)
+        DebtReminderScheduler.schedule(this)
+        BudgetWatcher.start(this, container.appScope, container.repository, container.categoryBudgetRepository, container.settings, container.rates)
         // Recurring payments: background schedule, plus an immediate catch-up when Orbi opens.
         RecurringNotifier.createChannel(this)
         RecurringScheduler.schedule(this)

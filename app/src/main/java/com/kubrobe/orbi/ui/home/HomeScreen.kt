@@ -1,5 +1,11 @@
 package com.kubrobe.orbi.ui.home
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.rounded.DonutLarge
+import androidx.compose.material.icons.rounded.Handshake
+import androidx.compose.material.icons.rounded.CurrencyExchange
+import com.kubrobe.orbi.ui.components.GlassChip
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -94,6 +100,9 @@ fun HomeScreen(
     onOpenCapture: () -> Unit,
     onOpenRecurring: () -> Unit,
     onOpenGoals: () -> Unit,
+    onOpenBudgets: () -> Unit,
+    onOpenDebts: () -> Unit,
+    onOpenRates: () -> Unit,
     viewModel: HomeViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -194,6 +203,16 @@ fun HomeScreen(
                         items(goals.items, key = { it.goal.goal.id }) { item -> GoalMiniCard(item, onClick = onOpenGoals) }
                     }
                 }
+            }
+        }
+        item(key = "tools") {
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()).enterAnimation(5),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                GlassChip(stringResource(R.string.budgets_title), selected = false, onClick = onOpenBudgets, icon = Icons.Rounded.DonutLarge)
+                GlassChip(stringResource(R.string.debts_title), selected = false, onClick = onOpenDebts, icon = Icons.Rounded.Handshake)
+                GlassChip(stringResource(R.string.rates_title), selected = false, onClick = onOpenRates, icon = Icons.Rounded.CurrencyExchange)
             }
         }
         item(key = "recentHeader") {

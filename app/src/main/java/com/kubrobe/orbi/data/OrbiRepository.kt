@@ -112,7 +112,7 @@ class OrbiRepository(private val db: OrbiDatabase) {
             // Changing currency after transactions exist would silently corrupt balances,
             // so currency is only editable while the wallet has no transactions.
             if (existing.currency != currency) {
-                require(db.transactionDao().countForWallet(id) == 0) { "currency locked" }
+                require(db.transactionDao().countForWallet(id) == 0 && db.transferDao().countForWallet(id) == 0) { "currency locked" }
             }
             // Typing a balance means "this is what I have right now": older payments stop affecting it.
             val balanceChanged = existing.initialBalanceMinor != initialBalanceMinor || existing.currency != currency

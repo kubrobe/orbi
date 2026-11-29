@@ -221,3 +221,59 @@ data class GoalWithSaved(
     @Embedded val goal: GoalEntity,
     val savedMinor: Long,
 )
+
+/** A monthly spending limit for one category. The month follows the budget start day from Settings. */
+@Entity(
+    tableName = "category_budgets",
+    foreignKeys = [
+        ForeignKey(entity = CategoryEntity::class, parentColumns = ["id"], childColumns = ["categoryId"], onDelete = ForeignKey.CASCADE),
+    ],
+)
+data class CategoryBudgetEntity(
+    @PrimaryKey val categoryId: Long,
+    val limitMinor: Long,
+    val currency: CurrencyCode,
+)
+
+/**
+ * Money moved between two of the user's wallets (Cash to card). It is not spending, so it never
+ * shows up in budgets or stats. [fromAmountMinor] leaves the first wallet, [toAmountMinor]
+ * arrives in the second (they differ when the wallets use different currencies).
+ */
+@Entity(
+    tableName = "transfers",
+    foreignKeys = [
+        ForeignKey(entity = WalletEntity::class, parentColumns = ["id"], childColumns = ["fromWalletId"], onDelete = ForeignKey.RESTRICT),
+        ForeignKey(entity = WalletEntity::class, parentColumns = ["id"], childColumns = ["toWalletId"], onDelete = ForeignKey.RESTRICT),
+    ],
+    indices = [Index("fromWalletId"), Index("toWalletId"), Index("occurredAt")],
+)
+data class TransferEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val fromWalletId: Long,
+    val toWalletId: Long,
+    val fromAmountMinor: Long,
+    val toAmountMinor: Long,
+    val note: String?,
+    val occurredAt: Long,
+    val createdAt: Long,
+)
+
+enum class DebtDirection { THEY_OWE_ME, I_OWE_THEM }
+
+/** Money lent to or borrowed from a person. [paidMinor] grows with part-payments; settled when it reaches [amountMinor]. */
+@Entity(tableName = "debts")
+data class DebtEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val person: String,
+    val direction: DebtDirection,
+    val amountMinor: Long,
+    val paidMinor: Long,
+    val currency: CurrencyCode,
+    val note: String?,
+    val dueEpochDay: Long?,
+    val createdAt: Long,
+) {
+    val remainingMinor: Long get() = (amountMinor - paidMinor).coerceAtLeast(0)
+    val settled: Boolean get() = paidMinor >= amountMinor
+}

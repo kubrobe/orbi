@@ -28,7 +28,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** Screens other parts of Android (widget, notifications) can ask Orbi to open. */
-enum class LaunchAction { ADD_EXPENSE, RECURRING }
+enum class LaunchAction { ADD_EXPENSE, RECURRING, BUDGETS, DEBTS }
 
 // AppCompatActivity (not ComponentActivity) so the per-app language API works on all Android versions.
 // It is also a FragmentActivity, which BiometricPrompt needs.

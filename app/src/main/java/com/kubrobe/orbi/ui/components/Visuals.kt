@@ -43,7 +43,7 @@ fun categoryIcon(iconKey: String): ImageVector = when (iconKey) {
 }
 
 @StringRes
-private fun categoryNameRes(seedKey: String?): Int = when (seedKey) {
+internal fun categoryNameRes(seedKey: String?): Int = when (seedKey) {
     "food" -> R.string.cat_food
     "transport" -> R.string.cat_transport
     "dorm" -> R.string.cat_dorm
