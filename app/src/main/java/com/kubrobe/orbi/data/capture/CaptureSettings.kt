@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.kubrobe.orbi.domain.SmsFilter
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -24,6 +25,34 @@ class CaptureSettings(private val context: Context) {
         context.captureStore.edit { prefs ->
             val current = prefs[packagesKey] ?: emptySet()
             prefs[packagesKey] = if (enabled) current + packageName else current - packageName
+        }
+    }
+
+    private val smsEnabledKey = booleanPreferencesKey("sms_enabled")
+    private val smsSendersKey = stringSetPreferencesKey("sms_senders")
+
+    /** Bank text messages (Humo, Uzcard) go to the review inbox, never straight into your history. */
+    val smsEnabled: Flow<Boolean> = context.captureStore.data.map { it[smsEnabledKey] ?: false }
+    val smsSenders: Flow<Set<String>> = context.captureStore.data.map { it[smsSendersKey] ?: SmsFilter.DEFAULT_SENDERS }
+
+    suspend fun setSmsEnabled(enabled: Boolean) {
+        context.captureStore.edit { it[smsEnabledKey] = enabled }
+    }
+
+    suspend fun addSmsSender(raw: String): Boolean {
+        val sender = SmsFilter.clean(raw)
+        if (sender.isEmpty()) return false
+        var added = true
+        context.captureStore.edit { prefs ->
+            val current = prefs[smsSendersKey] ?: SmsFilter.DEFAULT_SENDERS
+            if (current.size >= SmsFilter.MAX_SENDERS) added = false else prefs[smsSendersKey] = current + sender
+        }
+        return added
+    }
+
+    suspend fun removeSmsSender(sender: String) {
+        context.captureStore.edit { prefs ->
+            prefs[smsSendersKey] = (prefs[smsSendersKey] ?: SmsFilter.DEFAULT_SENDERS) - sender
         }
     }
 

@@ -463,4 +463,36 @@
         <item quantity="one">%1$d ta qarzning muddati keldi</item>
         <item quantity="other">%1$d ta qarzning muddati keldi</item>
     </plurals>
+    <string name="sms_title">Bank SMS xabarlari</string>
+    <string name="sms_help">Orbi faqat quyidagi jo‘natuvchilardan kelgan yangi xabarlarni o‘qiydi va faqat to‘lovlarni topish uchun. Har bir to‘lov siz tasdiqlaguncha ko‘rib chiqish qutisida turadi. Tasdiqlash kodlari hech qachon saqlanmaydi. Orbi eski xabarlaringizni o‘qiy olmaydi.</string>
+    <string name="sms_permission_missing">Buning uchun telefon sozlamalarida Orbi’ga «SMS qabul qilish» ruxsatini bering.</string>
+    <string name="sms_senders">O‘qiladigan jo‘natuvchilar</string>
+    <string name="sms_sender_remove">%1$s ✕</string>
+    <string name="sms_sender_add_hint">Jo‘natuvchi nomi yoki raqami</string>
+    <string name="sms_sender_error">Jo‘natuvchini kiriting (ko‘pi bilan 12 ta).</string>
+    <string name="sms_sender_add">Qo‘shish</string>
+    <string name="receipt_photo">Chek surati</string>
+    <string name="receipt_attached">Chek biriktirildi</string>
+    <string name="receipt_remove">Olib tashlash</string>
+    <string name="receipt_camera">Suratga olish</string>
+    <string name="receipt_gallery">Suratni tanlash</string>
+    <string name="receipt_saving">Surat saqlanmoqda…</string>
+    <string name="receipt_failed">Bu suratni ishlatib bo‘lmadi. Boshqasini tanlang.</string>
+    <string name="insight_more">%2$s bo‘yicha xarajatingiz o‘tgan haftadan %1$d%% ko‘p.</string>
+    <string name="insight_less">%2$s bo‘yicha xarajatingiz o‘tgan haftadan %1$d%% kam.</string>
+    <string name="weekly_total">So‘nggi 7 kunda sarflandi: %1$s</string>
+    <string name="weekly_total_more">Xarajat o‘tgan haftadan %1$d%% oshdi.</string>
+    <string name="weekly_total_less">Xarajat o‘tgan haftadan %1$d%% kamaydi.</string>
+    <string name="weekly_notif_title">Orbi’dagi haftangiz</string>
+    <string name="reminder_channel">Eslatmalar</string>
+    <string name="reminder_channel_help">Xarajatni yozishni eslatish va haftalik xulosa</string>
+    <string name="reminder_notif_title">Bugun yozadigan xarajat bormi?</string>
+    <string name="reminder_notif_body">Byudjet aniq bo‘lishi uchun bugungi xarajatlarni qo‘shing.</string>
+    <string name="settings_reminders">Eslatmalar va xulosa</string>
+    <string name="reminder_daily_title">Kunlik eslatma</string>
+    <string name="reminder_daily_body">Xarajatni yozishni eslatadi. Bugun biror narsa yozgan bo‘lsangiz, o‘tkazib yuboriladi.</string>
+    <string name="reminder_time">Eslatish vaqti: %1$s</string>
+    <string name="reminder_weekly_title">Haftalik xulosa</string>
+    <string name="reminder_weekly_body">Yakshanba kuni: shu hafta o‘tgan hafta bilan.</string>
+    <string name="reminder_permission_denied">Orbi uchun bildirishnomalar o‘chiq. Eslatma olish uchun telefon sozlamalarida yoqing.</string>
 </resources>

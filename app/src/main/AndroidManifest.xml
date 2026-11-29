@@ -9,6 +9,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Lets Orbi ask once to be excluded from battery optimization, so capture keeps working. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- Bank text messages: only NEW messages from senders the user lists, and only after the user allows it.
+         Orbi never reads the inbox (no READ_SMS). Parsed payments wait in the review inbox. -->
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <!-- Android 13+: "Rent is due today" notifications. Asked for when the first recurring payment is saved. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
@@ -56,6 +59,27 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <!-- Hands the camera app a file to write a receipt photo into (cache/camera only). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <!-- New text messages. Only the system can send this broadcast (BROADCAST_SMS). -->
+        <receiver
+            android:name=".capture.SmsReceiver"
+            android:exported="true"
+            android:permission="android.permission.BROADCAST_SMS">
+            <intent-filter>
+                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Home-screen widget (Glance). Only the system sends it updates. -->
         <receiver

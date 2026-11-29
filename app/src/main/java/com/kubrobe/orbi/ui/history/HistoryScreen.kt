@@ -51,6 +51,7 @@ fun HistoryScreen(
     val snackbar = LocalSnackbarHost.current
     val scope = rememberCoroutineScope()
     var pendingDeleteId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var viewingReceipt by rememberSaveable { mutableStateOf<String?>(null) }
 
     val deletedMessage = stringResource(R.string.history_deleted)
     val undoLabel = stringResource(R.string.action_undo)
@@ -98,10 +99,15 @@ fun HistoryScreen(
                     category = tx.categoryId?.let(state.categoriesById::get),
                     wallet = state.walletsById[tx.walletId],
                     onLongClick = { pendingDeleteId = tx.id },
+                    onClick = tx.receiptPath?.let { name -> { viewingReceipt = name } },
                     modifier = Modifier.animateItem(),
                 )
             }
         }
+    }
+
+    viewingReceipt?.let { name ->
+        com.kubrobe.orbi.ui.components.ReceiptViewerDialog(name, viewModel::loadReceipt) { viewingReceipt = null }
     }
 
     pendingDeleteId?.let { id ->

@@ -37,6 +37,12 @@ data class AppSettings(
     val accent: AccentTheme = AccentTheme.GOLD,
     /** Light vibration on taps and confirmations. */
     val hapticsEnabled: Boolean = true,
+    /** Evening nudge to log today's spending (skipped when something was already logged). */
+    val reminderEnabled: Boolean = false,
+    /** Minutes after midnight, e.g. 21 * 60 = 21:00. */
+    val reminderMinuteOfDay: Int = 21 * 60,
+    /** Sunday evening summary: this week against last week. */
+    val weeklySummaryEnabled: Boolean = false,
 ) {
     val hasBudget: Boolean get() = budgetMinor > 0L
 
@@ -68,6 +74,9 @@ class SettingsStore(private val context: Context) {
     private val widgetHideKey = booleanPreferencesKey("widget_hide_amounts")
     private val accentKey = stringPreferencesKey("accent_theme")
     private val hapticsKey = booleanPreferencesKey("haptics_enabled")
+    private val reminderKey = booleanPreferencesKey("reminder_enabled")
+    private val reminderTimeKey = intPreferencesKey("reminder_minute")
+    private val weeklyKey = booleanPreferencesKey("weekly_summary")
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { prefs ->
         AppSettings(
@@ -84,6 +93,9 @@ class SettingsStore(private val context: Context) {
             widgetHideAmounts = prefs[widgetHideKey] ?: false,
             accent = enumOr(prefs[accentKey], AccentTheme.GOLD),
             hapticsEnabled = prefs[hapticsKey] ?: true,
+            reminderEnabled = prefs[reminderKey] ?: false,
+            reminderMinuteOfDay = (prefs[reminderTimeKey] ?: (21 * 60)).coerceIn(0, 24 * 60 - 1),
+            weeklySummaryEnabled = prefs[weeklyKey] ?: false,
         )
     }
 
@@ -128,6 +140,18 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setAccent(accent: AccentTheme) {
         context.dataStore.edit { it[accentKey] = accent.name }
+    }
+
+    suspend fun setReminderEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[reminderKey] = enabled }
+    }
+
+    suspend fun setReminderTime(minuteOfDay: Int) {
+        context.dataStore.edit { it[reminderTimeKey] = minuteOfDay.coerceIn(0, 24 * 60 - 1) }
+    }
+
+    suspend fun setWeeklySummaryEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[weeklyKey] = enabled }
     }
 
     suspend fun setHapticsEnabled(enabled: Boolean) {

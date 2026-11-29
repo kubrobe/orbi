@@ -1,5 +1,9 @@
 package com.kubrobe.orbi.ui.capture
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.rounded.Sms
+import com.kubrobe.orbi.ui.components.GlassChip
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -130,6 +134,18 @@ fun CaptureSetupScreen(
             )
         }
 
+        item(key = "sms") {
+            val smsEnabled by viewModel.smsEnabled.collectAsStateWithLifecycle()
+            val senders by viewModel.smsSenders.collectAsStateWithLifecycle()
+            SmsCard(
+                enabled = smsEnabled,
+                senders = senders.sorted(),
+                onEnabledChange = viewModel::setSmsEnabled,
+                onAddSender = viewModel::addSender,
+                onRemoveSender = viewModel::removeSender,
+            )
+        }
+
         item(key = "appsHeader") {
             Column(Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
                 Text(stringResource(R.string.capture_apps), style = MaterialTheme.typography.titleMedium, color = g.textPrimary)
@@ -237,6 +253,91 @@ private fun AppRow(app: InstalledApp, checked: Boolean, onChange: (Boolean) -> U
                 onCheckedChange = onChange,
                 colors = SwitchDefaults.colors(checkedTrackColor = g.accent, checkedThumbColor = g.onAccent),
             )
+        }
+    }
+}
+
+
+/**
+ * Bank text messages. Asks only for RECEIVE_SMS (new messages), never the inbox, and only
+ * messages from the listed senders are looked at. Payments land in the review inbox.
+ */
+@Composable
+private fun SmsCard(
+    enabled: Boolean,
+    senders: List<String>,
+    onEnabledChange: (Boolean) -> Unit,
+    onAddSender: (String, (Boolean) -> Unit) -> Unit,
+    onRemoveSender: (String) -> Unit,
+) {
+    val g = LocalGlass.current
+    val context = LocalContext.current
+    var granted by remember {
+        mutableStateOf(androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECEIVE_SMS) == android.content.pm.PackageManager.PERMISSION_GRANTED)
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        granted = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECEIVE_SMS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    }
+    val launcher = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
+        granted = ok
+        onEnabledChange(ok)
+    }
+    val on = enabled && granted
+    var newSender by rememberSaveable { mutableStateOf("") }
+    var senderError by remember { mutableStateOf(false) }
+
+    GlassCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconBadge(androidx.compose.material.icons.Icons.Rounded.Sms, g.accent, size = 40.dp)
+                Spacer(Modifier.width(12.dp))
+                Text(stringResource(R.string.sms_title), style = MaterialTheme.typography.titleSmall, color = g.textPrimary, modifier = Modifier.weight(1f))
+                Switch(
+                    checked = on,
+                    onCheckedChange = { want ->
+                        if (!want) onEnabledChange(false)
+                        else if (granted) onEnabledChange(true)
+                        else launcher.launch(android.Manifest.permission.RECEIVE_SMS)
+                    },
+                    colors = SwitchDefaults.colors(checkedTrackColor = g.accent, checkedThumbColor = g.onAccent),
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(stringResource(R.string.sms_help), style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
+            if (enabled && !granted) {
+                Spacer(Modifier.height(6.dp))
+                Text(stringResource(R.string.sms_permission_missing), style = MaterialTheme.typography.bodySmall, color = g.expense)
+            }
+            if (on) {
+                Spacer(Modifier.height(12.dp))
+                Text(stringResource(R.string.sms_senders), style = MaterialTheme.typography.labelLarge, color = g.textSecondary)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    senders.forEach { sender ->
+                        GlassChip(
+                            label = stringResource(R.string.sms_sender_remove, sender),
+                            selected = false,
+                            onClick = { onRemoveSender(sender) },
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = newSender,
+                        onValueChange = { newSender = it.take(com.kubrobe.orbi.domain.SmsFilter.MAX_SENDER_LENGTH); senderError = false },
+                        label = { Text(stringResource(R.string.sms_sender_add_hint)) },
+                        singleLine = true,
+                        isError = senderError,
+                        supportingText = if (senderError) {
+                            { Text(stringResource(R.string.sms_sender_error)) }
+                        } else null,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = {
+                        onAddSender(newSender) { ok -> if (ok) newSender = "" else senderError = true }
+                    }) { Text(stringResource(R.string.sms_sender_add), color = g.accent) }
+                }
+            }
         }
     }
 }

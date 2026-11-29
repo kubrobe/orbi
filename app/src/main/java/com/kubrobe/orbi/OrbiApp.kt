@@ -9,6 +9,7 @@ import com.kubrobe.orbi.data.capture.CaptureRepository
 import com.kubrobe.orbi.data.capture.CaptureSettings
 import com.kubrobe.orbi.data.db.OrbiDatabase
 import com.kubrobe.orbi.data.goals.GoalRepository
+import com.kubrobe.orbi.data.receipts.ReceiptStore
 import com.kubrobe.orbi.data.planning.BudgetWatcher
 import com.kubrobe.orbi.data.planning.CategoryBudgetRepository
 import com.kubrobe.orbi.data.planning.DebtReminderScheduler
@@ -25,7 +26,12 @@ import com.kubrobe.orbi.widget.WidgetUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import com.kubrobe.orbi.data.planning.ReminderNotifier
+import com.kubrobe.orbi.data.planning.ReminderScheduler
 
 /** Simple manual dependency container (no Hilt): fewer moving parts for a 1-week build. */
 class AppContainer(app: Application) {
@@ -37,6 +43,7 @@ class AppContainer(app: Application) {
     val captureRepository: CaptureRepository by lazy { CaptureRepository(database, repository) }
     val recurringRepository: RecurringRepository by lazy { RecurringRepository(database, repository) }
     val goalRepository: GoalRepository by lazy { GoalRepository(database) }
+    val receiptStore: ReceiptStore by lazy { ReceiptStore(app) }
     val categoryBudgetRepository: CategoryBudgetRepository by lazy { CategoryBudgetRepository(database) }
     val transferRepository: TransferRepository by lazy { TransferRepository(database) }
     val debtRepository: DebtRepository by lazy { DebtRepository(database) }
@@ -61,6 +68,16 @@ class OrbiApp : Application() {
         CaptureAccess.requestRebind(this)
         // Keep the home-screen widget in step with the data while Orbi's process runs.
         WidgetUpdater.start(this, container.appScope, container.repository, container.settings, container.rates)
+        // Receipt photos of deleted expenses are removed after a day (so Undo still works).
+        container.appScope.launch { runCatching { container.receiptStore.cleanOrphans(container.repository.receiptNames()) } }
+        // Daily reminder and weekly summary follow their Settings switches.
+        ReminderNotifier.createChannel(this)
+        container.appScope.launch {
+            container.settings.settings
+                .map { Triple(it.reminderEnabled, it.reminderMinuteOfDay, it.weeklySummaryEnabled) }
+                .distinctUntilChanged()
+                .collect { ReminderScheduler.apply(this@OrbiApp, container.settings.settings.first()) }
+        }
         // Category budgets (80% warning) and debt reminders.
         PlanningNotifier.createChannels(this)
         DebtReminderScheduler.schedule(this)

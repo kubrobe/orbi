@@ -1,5 +1,25 @@
 package com.kubrobe.orbi.ui.add
 
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import com.kubrobe.orbi.ui.components.GlassChip
+import com.kubrobe.orbi.ui.theme.LocalGlass
 import com.kubrobe.orbi.ui.theme.display
 import com.kubrobe.orbi.ui.theme.LocalReducedMotion
 import com.kubrobe.orbi.ui.components.animatedLong
@@ -26,11 +46,7 @@ import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,13 +56,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -58,26 +72,16 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SelectableDates
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -100,7 +104,6 @@ import com.kubrobe.orbi.data.db.TxType
 import com.kubrobe.orbi.domain.CurrencyCode
 import com.kubrobe.orbi.domain.Money
 import com.kubrobe.orbi.ui.AppViewModelProvider
-import com.kubrobe.orbi.ui.components.GlassChip
 import com.kubrobe.orbi.ui.components.topUpSourceRes
 import com.kubrobe.orbi.data.db.TopUpSource
 import com.kubrobe.orbi.ui.components.IconBadge
@@ -112,7 +115,6 @@ import com.kubrobe.orbi.ui.components.walletIcon
 import com.kubrobe.orbi.ui.components.walletName
 import com.kubrobe.orbi.ui.theme.GlassCard
 import com.kubrobe.orbi.ui.theme.GlassShapeSmall
-import com.kubrobe.orbi.ui.theme.LocalGlass
 import com.kubrobe.orbi.ui.theme.accentFor
 import com.kubrobe.orbi.ui.theme.tabular
 import java.time.Instant
@@ -131,6 +133,13 @@ fun AddTransactionScreen(
     val haptics = rememberHaptics()
     val reduced = LocalReducedMotion.current
     val currentOnSaved by rememberUpdatedState(onSaved)
+    var cameraUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    val pickLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
+    ) { uri -> if (uri != null) viewModel.attachReceipt(uri) }
+    val cameraLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.TakePicture(),
+    ) { ok -> if (ok) cameraUri?.let(viewModel::attachReceipt) }
     val density = LocalDensity.current
 
     // The save moment: the amount shrinks and flies down into the wallet, the wallet pulses and its
@@ -279,6 +288,22 @@ fun AddTransactionScreen(
                 ),
                 modifier = Modifier.fillMaxWidth(),
             )
+
+            if (form.type == TxType.EXPENSE) {
+                ReceiptAttach(
+                    receiptName = form.receiptName,
+                    busy = form.receiptBusy,
+                    failed = form.receiptFailed,
+                    load = viewModel::loadReceipt,
+                    onCamera = {
+                        val target = viewModel.cameraTarget()
+                        cameraUri = target
+                        cameraLauncher.launch(target)
+                    },
+                    onGallery = { pickLauncher.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    onRemove = viewModel::removeReceipt,
+                )
+            }
 
             GlassChip(
                 label = "${stringResource(R.string.field_date)}: ${dayLabel(form.date)}",
@@ -543,5 +568,36 @@ private fun DateDialog(initial: LocalDate, onDismiss: () -> Unit, onPicked: (Loc
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     ) {
         DatePicker(state = state)
+    }
+}
+
+
+/** Attach a receipt photo: from the camera or the gallery. The photo is kept privately inside Orbi. */
+@Composable
+private fun ReceiptAttach(
+    receiptName: String?,
+    busy: Boolean,
+    failed: Boolean,
+    load: suspend (String) -> android.graphics.Bitmap?,
+    onCamera: () -> Unit,
+    onGallery: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    val g = LocalGlass.current
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (receiptName != null) {
+                Box(Modifier.size(56.dp).clip(RoundedCornerShape(12.dp))) {
+                    com.kubrobe.orbi.ui.components.ReceiptImage(receiptName, load, stringResource(R.string.receipt_photo), Modifier.matchParentSize())
+                }
+                Text(stringResource(R.string.receipt_attached), style = MaterialTheme.typography.bodyMedium, color = g.textPrimary, modifier = Modifier.weight(1f))
+                TextButton(onClick = onRemove) { Text(stringResource(R.string.receipt_remove), color = g.expense) }
+            } else {
+                GlassChip(stringResource(R.string.receipt_camera), selected = false, onClick = onCamera, icon = Icons.Rounded.PhotoCamera)
+                GlassChip(stringResource(R.string.receipt_gallery), selected = false, onClick = onGallery, icon = Icons.Rounded.Image)
+            }
+        }
+        if (busy) Text(stringResource(R.string.receipt_saving), style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
+        if (failed) Text(stringResource(R.string.receipt_failed), style = MaterialTheme.typography.bodySmall, color = g.expense)
     }
 }

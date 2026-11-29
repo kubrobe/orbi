@@ -308,6 +308,18 @@ fun SettingsScreen(
             }
         }
 
+        item(key = "reminders") {
+            RemindersSection(
+                reminderEnabled = settings.reminderEnabled,
+                minuteOfDay = settings.reminderMinuteOfDay,
+                weeklyEnabled = settings.weeklySummaryEnabled,
+                onReminderChange = viewModel::setReminderEnabled,
+                onTimeChange = viewModel::setReminderTime,
+                onWeeklyChange = viewModel::setWeeklySummaryEnabled,
+                modifier = Modifier.enterAnimation(7),
+            )
+        }
+
         item(key = "haptics") {
             SettingsSection(Icons.Rounded.Vibration, stringResource(R.string.settings_haptics), Modifier.enterAnimation(7)) {
                 SwitchRow(
@@ -508,5 +520,76 @@ private fun LinkRow(icon: ImageVector, title: String, body: String, onClick: () 
             }
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = g.textSecondary)
         }
+    }
+}
+
+
+/** Daily "log your spending" nudge and the Sunday summary. Both ask for notification permission when switched on (Android 13+). */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun RemindersSection(
+    reminderEnabled: Boolean,
+    minuteOfDay: Int,
+    weeklyEnabled: Boolean,
+    onReminderChange: (Boolean) -> Unit,
+    onTimeChange: (Int) -> Unit,
+    onWeeklyChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val g = LocalGlass.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var showTime by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    // What to switch on once the notification permission answer arrives.
+    var pending by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Int?>(null) }
+    val launcher = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted ->
+        // Switched on either way: without permission the schedule is ready and starts working once allowed.
+        when (pending) {
+            1 -> onReminderChange(true)
+            2 -> onWeeklyChange(true)
+        }
+        pending = null
+        if (!granted) android.widget.Toast.makeText(context, R.string.reminder_permission_denied, android.widget.Toast.LENGTH_LONG).show()
+    }
+    fun turnOn(kind: Int, apply: (Boolean) -> Unit) {
+        val needs = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+            androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (needs) {
+            pending = kind
+            launcher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        } else apply(true)
+    }
+
+    SettingsSection(Icons.Rounded.NotificationsActive, stringResource(R.string.settings_reminders), modifier) {
+        SwitchRow(
+            title = stringResource(R.string.reminder_daily_title),
+            body = stringResource(R.string.reminder_daily_body),
+            checked = reminderEnabled,
+            onCheckedChange = { on -> if (on) turnOn(1, onReminderChange) else onReminderChange(false) },
+        )
+        if (reminderEnabled) {
+            androidx.compose.material3.OutlinedButton(onClick = { showTime = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.reminder_time, "%02d:%02d".format(minuteOfDay / 60, minuteOfDay % 60)))
+            }
+        }
+        SwitchRow(
+            title = stringResource(R.string.reminder_weekly_title),
+            body = stringResource(R.string.reminder_weekly_body),
+            checked = weeklyEnabled,
+            onCheckedChange = { on -> if (on) turnOn(2, onWeeklyChange) else onWeeklyChange(false) },
+        )
+    }
+
+    if (showTime) {
+        val state = androidx.compose.material3.rememberTimePickerState(minuteOfDay / 60, minuteOfDay % 60, is24Hour = true)
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showTime = false },
+            text = { androidx.compose.material3.TimePicker(state = state) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { onTimeChange(state.hour * 60 + state.minute); showTime = false }) {
+                    Text(stringResource(R.string.action_save), color = g.accent)
+                }
+            },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { showTime = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
     }
 }

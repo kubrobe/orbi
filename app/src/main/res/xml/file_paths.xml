@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the camera hand-off file. Receipts themselves are never shared through a FileProvider. -->
+<paths>
+    <cache-path name="camera" path="camera/" />
+</paths>

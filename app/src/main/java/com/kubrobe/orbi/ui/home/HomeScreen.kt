@@ -109,6 +109,7 @@ fun HomeScreen(
     val pending by viewModel.pendingCount.collectAsStateWithLifecycle()
     val due by viewModel.dueCount.collectAsStateWithLifecycle()
     val goals by viewModel.goals.collectAsStateWithLifecycle()
+    val insights by viewModel.insights.collectAsStateWithLifecycle()
     val introDismissed by viewModel.captureIntroDismissed.collectAsStateWithLifecycle()
     val g = LocalGlass.current
     val context = LocalContext.current
@@ -131,6 +132,12 @@ fun HomeScreen(
                 SafeToSpendCard(budget, state.mainCurrency, onClick = onOpenSettings, modifier = Modifier.enterAnimation(2))
             } else if (state.loaded) {
                 SetBudgetCard(onSetBudget = onOpenSettings, modifier = Modifier.enterAnimation(2))
+            }
+        }
+        insights?.let { weekly ->
+            val text = insightText(weekly, state.categoriesById)
+            if (text != null) {
+                item(key = "insight") { InsightCard(text.first, text.second, Modifier.animateItem()) }
             }
         }
         if (pending > 0) {

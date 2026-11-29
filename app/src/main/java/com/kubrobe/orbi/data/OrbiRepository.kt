@@ -1,6 +1,7 @@
 package com.kubrobe.orbi.data
 
 import com.kubrobe.orbi.data.db.CategoryEntity
+import com.kubrobe.orbi.data.receipts.ReceiptStore
 import com.kubrobe.orbi.data.db.OrbiDatabase
 import com.kubrobe.orbi.data.db.TopUpSource
 import com.kubrobe.orbi.data.db.TransactionEntity
@@ -43,11 +44,13 @@ class OrbiRepository(private val db: OrbiDatabase) {
         source: TxSource = TxSource.MANUAL,
         externalRef: String? = null,
         topUpSource: TopUpSource? = null,
+        receiptPath: String? = null,
     ): Long {
         require(amountMinor > 0) { "amount must be positive" }
         val wallet = requireNotNull(db.walletDao().getById(walletId)) { "unknown wallet" }
         require(!wallet.archived) { "wallet is archived" }
         if (type == TxType.EXPENSE) require(categoryId != null) { "expense needs a category" }
+        require(receiptPath == null || (type == TxType.EXPENSE && ReceiptStore.isValidName(receiptPath))) { "bad receipt" }
         val cleanNote = note?.trim()?.take(MAX_NOTE_LENGTH)?.ifEmpty { null }
         return db.transactionDao().insert(
             TransactionEntity(
@@ -62,6 +65,7 @@ class OrbiRepository(private val db: OrbiDatabase) {
                 source = source,
                 externalRef = externalRef,
                 topUpSource = if (type == TxType.TOP_UP) topUpSource else null,
+                receiptPath = receiptPath,
             )
         )
     }
@@ -69,6 +73,8 @@ class OrbiRepository(private val db: OrbiDatabase) {
     /** Transactions that look like the same payment (same direction and amount, close in time). */
     suspend fun findSimilar(type: TxType, amountMinor: Long, currency: CurrencyCode, around: Long, windowMillis: Long): List<TransactionEntity> =
         db.transactionDao().findSimilar(type.name, amountMinor, currency.name, around - windowMillis, around + windowMillis + 1)
+
+    suspend fun receiptNames(): Set<String> = db.transactionDao().receiptNames().toSet()
 
     suspend fun hasTransactionWithRef(ref: String): Boolean = db.transactionDao().countWithRef(ref) > 0
 

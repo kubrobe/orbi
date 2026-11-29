@@ -479,4 +479,36 @@
         <item quantity="one">%1$d debt is due</item>
         <item quantity="other">%1$d debts are due</item>
     </plurals>
+    <string name="sms_title">Bank text messages</string>
+    <string name="sms_help">Orbi reads new text messages only from the senders below, and only to find payments. Each one waits in your review inbox until you confirm it. Verification codes are never saved. Orbi cannot read your old messages.</string>
+    <string name="sms_permission_missing">Allow “Receive text messages” for Orbi in your phone settings to use this.</string>
+    <string name="sms_senders">Senders to read</string>
+    <string name="sms_sender_remove">%1$s ✕</string>
+    <string name="sms_sender_add_hint">Sender name or number</string>
+    <string name="sms_sender_error">Enter a sender, up to 12 senders.</string>
+    <string name="sms_sender_add">Add</string>
+    <string name="receipt_photo">Receipt photo</string>
+    <string name="receipt_attached">Receipt attached</string>
+    <string name="receipt_remove">Remove</string>
+    <string name="receipt_camera">Take photo</string>
+    <string name="receipt_gallery">Choose photo</string>
+    <string name="receipt_saving">Saving the photo…</string>
+    <string name="receipt_failed">Could not use that photo. Try another one.</string>
+    <string name="insight_more">You spent %1$d%% more on %2$s than the week before.</string>
+    <string name="insight_less">You spent %1$d%% less on %2$s than the week before.</string>
+    <string name="weekly_total">Spent in the last 7 days: %1$s</string>
+    <string name="weekly_total_more">Spending is up %1$d%% on the week before.</string>
+    <string name="weekly_total_less">Spending is down %1$d%% on the week before.</string>
+    <string name="weekly_notif_title">Your week in Orbi</string>
+    <string name="reminder_channel">Reminders</string>
+    <string name="reminder_channel_help">Daily nudge to log spending and the weekly summary</string>
+    <string name="reminder_notif_title">Anything to log today?</string>
+    <string name="reminder_notif_body">Add today\'s expenses so your budget stays accurate.</string>
+    <string name="settings_reminders">Reminders and summary</string>
+    <string name="reminder_daily_title">Daily reminder</string>
+    <string name="reminder_daily_body">A nudge to log spending. Skipped if you already logged something today.</string>
+    <string name="reminder_time">Remind me at %1$s</string>
+    <string name="reminder_weekly_title">Weekly summary</string>
+    <string name="reminder_weekly_body">On Sundays: this week against last week.</string>
+    <string name="reminder_permission_denied">Notifications are off for Orbi. Allow them in your phone settings to get reminders.</string>
 </resources>

@@ -16,7 +16,7 @@ import com.kubrobe.orbi.domain.CurrencyCode
         GoalEntity::class, GoalMoveEntity::class,
         CategoryBudgetEntity::class, TransferEntity::class, DebtEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 abstract class OrbiDatabase : RoomDatabase() {
@@ -35,7 +35,7 @@ abstract class OrbiDatabase : RoomDatabase() {
             Room.databaseBuilder(context.applicationContext, OrbiDatabase::class.java, "orbi.db")
                 .openHelperFactory(DatabaseEncryption.factory(context.applicationContext))
                 .addCallback(SeedCallback)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                 .build()
     }
 }
@@ -208,5 +208,12 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
                 "`direction` TEXT NOT NULL, `amountMinor` INTEGER NOT NULL, `paidMinor` INTEGER NOT NULL, `currency` TEXT NOT NULL, " +
                 "`note` TEXT, `dueEpochDay` INTEGER, `createdAt` INTEGER NOT NULL)"
         )
+    }
+}
+
+/** v6 → v7: receipt photo file name on a transaction. Nullable, so old rows stay valid. */
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `transactions` ADD COLUMN `receiptPath` TEXT")
     }
 }

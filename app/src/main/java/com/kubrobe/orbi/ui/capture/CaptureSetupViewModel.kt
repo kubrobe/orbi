@@ -27,6 +27,23 @@ class CaptureSetupViewModel(
     val enabled: StateFlow<Set<String>> =
         settings.enabledPackages.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
+    val smsEnabled: StateFlow<Boolean> =
+        settings.smsEnabled.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    val smsSenders: StateFlow<Set<String>> =
+        settings.smsSenders.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+    fun setSmsEnabled(enabled: Boolean) {
+        viewModelScope.launch { settings.setSmsEnabled(enabled) }
+    }
+
+    fun addSender(raw: String, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch { onResult(settings.addSmsSender(raw)) }
+    }
+
+    fun removeSender(sender: String) {
+        viewModelScope.launch { settings.removeSmsSender(sender) }
+    }
+
     init {
         viewModelScope.launch {
             _apps.value = withContext(Dispatchers.Default) { CaptureAccess.installedApps(getApplication()) }
