@@ -1,5 +1,6 @@
 package com.kubrobe.orbi
 
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -37,6 +38,7 @@ class MainActivity : AppCompatActivity() {
     private val launchAction = MutableStateFlow<LaunchAction?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val container = (application as OrbiApp).container
@@ -62,7 +64,7 @@ class MainActivity : AppCompatActivity() {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
-            OrbiTheme(darkTheme = dark) {
+            OrbiTheme(darkTheme = dark, accent = settings.accent, haptics = settings.hapticsEnabled) {
                 when (lockState) {
                     // Settings not read yet: plain background, never a flash of balances.
                     LockState.CHECKING -> OrbiBackground {}

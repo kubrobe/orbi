@@ -377,4 +377,24 @@
     <string name="widget_name">Orbi balances</string>
     <string name="widget_description">Wallet balances, safe to spend today and a quick + Expense button</string>
     <string name="widget_over_by">Over by %1$s</string>
+    <string name="settings_accent">Accent color</string>
+    <string name="accent_teal">Teal</string>
+    <string name="accent_violet">Violet</string>
+    <string name="accent_lime">Lime</string>
+    <string name="accent_graphite">Graphite</string>
+    <string name="settings_haptics">Vibration</string>
+    <string name="settings_haptics_title">Vibration feedback</string>
+    <string name="settings_haptics_body">A light tap on the keypad, when you save and when you reach a goal.</string>
+    <string name="wallet_stack_position">Wallet %1$d of %2$d</string>
+    <string name="wallet_stack_next">Show next wallet</string>
+    <string name="wallet_card_balance">Balance</string>
+    <string name="action_saved">Saved</string>
+    <string name="topup_source_salary">Salary</string>
+    <string name="topup_source_gift">Gift</string>
+    <string name="topup_source_cash">Cash</string>
+    <string name="topup_source_other">Other</string>
+    <string name="field_topup_source">Where from</string>
+    <string name="wallet_add_money">Add money to %1$s</string>
+    <string name="keypad_hide">Hide keypad</string>
+    <string name="keypad_show">Show keypad</string>
 </resources>

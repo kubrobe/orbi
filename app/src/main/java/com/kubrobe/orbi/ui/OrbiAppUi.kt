@@ -1,5 +1,40 @@
 package com.kubrobe.orbi.ui
 
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material3.ripple
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import com.kubrobe.orbi.ui.components.rememberHaptics
+import com.kubrobe.orbi.ui.theme.LocalReducedMotion
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.hazeSource
 import androidx.annotation.StringRes
 import androidx.compose.runtime.LaunchedEffect
 import com.kubrobe.orbi.LaunchAction
@@ -104,8 +139,9 @@ sealed class Route(val route: String) {
     data object Import : Route("import")
     data object Recurring : Route("recurring")
     data object Goals : Route("goals")
-    data object Add : Route("add?${AddTransactionViewModel.ARG_TYPE}={${AddTransactionViewModel.ARG_TYPE}}") {
-        fun create(type: TxType) = "add?${AddTransactionViewModel.ARG_TYPE}=${type.name}"
+    data object Add : Route("add?${AddTransactionViewModel.ARG_TYPE}={${AddTransactionViewModel.ARG_TYPE}}&${AddTransactionViewModel.ARG_WALLET}={${AddTransactionViewModel.ARG_WALLET}}") {
+        fun create(type: TxType, walletId: Long? = null) =
+            "add?${AddTransactionViewModel.ARG_TYPE}=${type.name}&${AddTransactionViewModel.ARG_WALLET}=${walletId ?: -1L}"
     }
 }
 
@@ -119,7 +155,10 @@ private val topLevel = listOf(
     TopLevel(Route.Settings, R.string.nav_settings, Icons.Rounded.Settings),
 )
 
-private const val BOTTOM_BAR_SPACE = 96 // dp of list padding so content never hides behind the bar
+/** The four tabs in the floating bar (Settings is opened from the gear on Home and keeps the bar visible). */
+private val barTabs = topLevel.filter { it.route != Route.Settings }
+
+private const val BOTTOM_BAR_SPACE = 112 // dp of list padding so content never hides behind the floating bar
 
 @Composable
 fun OrbiAppUi(
@@ -164,18 +203,23 @@ fun OrbiAppUi(
         onLaunchActionHandled()
     }
 
+    val hazeState = remember { HazeState() }
     CompositionLocalProvider(LocalSnackbarHost provides snackbar) {
-        OrbiBackground {
+      Box(Modifier.fillMaxSize()) {
+        // Everything the glass bar floats over is the "haze source": the bar blurs what is behind it.
+        OrbiBackground(Modifier.hazeSource(hazeState)) {
             NavHost(
                 navController = nav,
                 startDestination = Route.Home.route,
-                enterTransition = { fadeIn(tween(220)) },
-                exitTransition = { fadeOut(tween(150)) },
+                // Tabs: the new screen fades in while growing slightly from 96%.
+                enterTransition = { fadeIn(tween(260)) + scaleIn(tween(260, easing = FastOutSlowInEasing), initialScale = 0.96f) },
+                exitTransition = { fadeOut(tween(160)) },
             ) {
                 composable(Route.Home.route) {
                     HomeScreen(
                         contentPadding = contentPadding,
                         onAdd = { type -> nav.navigate(Route.Add.create(type)) },
+                        onAddMoney = { walletId -> nav.navigate(Route.Add.create(TxType.TOP_UP, walletId)) },
                         onOpenWallets = { nav.navigateTopLevel(Route.Wallets) },
                         onOpenHistory = { nav.navigateTopLevel(Route.History) },
                         onOpenSettings = { nav.navigateTopLevel(Route.Settings) },
@@ -225,15 +269,29 @@ fun OrbiAppUi(
                 }
                 composable(
                     route = Route.Add.route,
-                    arguments = listOf(navArgument(AddTransactionViewModel.ARG_TYPE) {
-                        type = NavType.StringType
-                        defaultValue = TxType.EXPENSE.name
-                    }),
-                    // The add sheet rises from below (deeper level) and drops back down on exit.
-                    enterTransition = { slideInVertically(tween(320)) { it / 3 } + fadeIn(tween(240)) },
-                    exitTransition = { slideOutVertically(tween(200)) { it / 3 } + fadeOut(tween(160)) },
+                    arguments = listOf(
+                        navArgument(AddTransactionViewModel.ARG_TYPE) {
+                            type = NavType.StringType
+                            defaultValue = TxType.EXPENSE.name
+                        },
+                        navArgument(AddTransactionViewModel.ARG_WALLET) {
+                            type = NavType.LongType
+                            defaultValue = -1L
+                        },
+                    ),
+                    // The add screen grows out of the + button (bottom centre) and shrinks back into it.
+                    enterTransition = {
+                        fadeIn(tween(220)) +
+                            scaleIn(spring(dampingRatio = 0.8f, stiffness = 380f), initialScale = 0.82f, transformOrigin = TransformOrigin(0.5f, 0.97f)) +
+                            slideInVertically(tween(320)) { it / 8 }
+                    },
+                    exitTransition = { fadeOut(tween(160)) },
                     popEnterTransition = { fadeIn(tween(220)) },
-                    popExitTransition = { slideOutVertically(tween(200)) { it / 3 } + fadeOut(tween(160)) },
+                    popExitTransition = {
+                        fadeOut(tween(170)) +
+                            scaleOut(tween(200), targetScale = 0.86f, transformOrigin = TransformOrigin(0.5f, 0.97f)) +
+                            slideOutVertically(tween(200)) { it / 8 }
+                    },
                 ) {
                     AddTransactionScreen(
                         onBack = { nav.popBackStack() },
@@ -245,22 +303,26 @@ fun OrbiAppUi(
                 }
             }
 
-            Column(Modifier.align(Alignment.BottomCenter)) {
-                SnackbarHost(snackbar, Modifier.padding(horizontal = 16.dp)) { data ->
-                    Snackbar(data, shape = RoundedCornerShape(16.dp))
-                }
-                AnimatedVisibility(
-                    visible = showBottomBar,
-                    enter = slideInVertically { it } + fadeIn(),
-                    exit = slideOutVertically { it } + fadeOut(),
-                ) {
-                    BottomBar(
-                        currentRoute = currentRoute,
-                        onSelect = { nav.navigateTopLevel(it) },
-                    )
-                }
+        }
+        Column(Modifier.align(Alignment.BottomCenter)) {
+            SnackbarHost(snackbar, Modifier.padding(horizontal = 16.dp)) { data ->
+                Snackbar(data, shape = RoundedCornerShape(16.dp))
+            }
+            AnimatedVisibility(
+                visible = showBottomBar,
+                enter = slideInVertically(spring(dampingRatio = 0.8f, stiffness = 400f)) { it } + fadeIn(),
+                exit = slideOutVertically { it } + fadeOut(),
+            ) {
+                BottomBar(
+                    currentRoute = currentRoute,
+                    hazeState = hazeState,
+                    onSelect = { nav.navigateTopLevel(it) },
+                    onAdd = { nav.navigate(Route.Add.create(TxType.EXPENSE)) },
+                    onTopUp = { nav.navigate(Route.Add.create(TxType.TOP_UP)) },
+                )
             }
         }
+      }
     }
 }
 
@@ -272,47 +334,147 @@ private fun NavHostController.navigateTopLevel(route: Route) {
     }
 }
 
+/**
+ * Floating glass bar: four tabs and a raised "+" in the middle (tap = new expense, long press = top up).
+ * The bar blurs what is behind it (real blur on Android 12+, a soft frosted fill on older phones),
+ * and a highlight slides between tabs with a spring.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BottomBar(currentRoute: String?, onSelect: (Route) -> Unit) {
+private fun BottomBar(
+    currentRoute: String?,
+    hazeState: HazeState,
+    onSelect: (Route) -> Unit,
+    onAdd: () -> Unit,
+    onTopUp: () -> Unit,
+) {
     val g = LocalGlass.current
-    Row(
+    val reduced = LocalReducedMotion.current
+    val haptics = rememberHaptics()
+    val selectedTab = barTabs.indexOfFirst { it.route.route == currentRoute }
+    val pill = RoundedCornerShape(50)
+    val haze = remember(g) {
+        HazeStyle(
+            backgroundColor = g.background,
+            tint = HazeTint(g.glassStrongFill.copy(alpha = if (g.isDark) 0.40f else 0.50f)),
+            blurRadius = 24.dp,
+            noiseFactor = 0.04f,
+            fallbackTint = HazeTint(g.glassStrongFill),
+        )
+    }
+    Box(
         Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 10.dp)
-            .glassSurface(RoundedCornerShape(28.dp), strong = true)
-            .padding(horizontal = 6.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+            .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        topLevel.forEach { item ->
-            val isSelected = item.route.route == currentRoute
-            val label = stringResource(item.label)
-            Column(
-                Modifier
-                    .weight(1f)
-                    .heightIn(min = 56.dp)
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(if (isSelected) g.accent.copy(alpha = 0.18f) else androidx.compose.ui.graphics.Color.Transparent)
-                    .semantics { this.selected = isSelected }
-                    .clickable(role = Role.Tab, onClick = { onSelect(item.route) })
-                    .padding(vertical = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Icon(
-                    item.icon,
-                    contentDescription = null,
-                    tint = if (isSelected) g.accent else g.textSecondary,
-                    modifier = Modifier.size(24.dp),
+        BoxWithConstraints(
+            Modifier
+                .fillMaxWidth()
+                .height(68.dp)
+                .shadow(18.dp, pill, ambientColor = Color.Black.copy(alpha = 0.5f), spotColor = Color.Black.copy(alpha = 0.5f))
+                .clip(pill)
+                .hazeEffect(hazeState, haze)
+                .border(1.dp, Brush.verticalGradient(listOf(g.glassBorderTop, g.glassBorderBottom)), pill),
+        ) {
+            val slotWidth = maxWidth / 5
+            if (selectedTab >= 0) {
+                // Tabs sit in slots 0, 1, 3, 4; slot 2 belongs to the + button.
+                val slot = if (selectedTab < 2) selectedTab else selectedTab + 1
+                val x by animateDpAsState(
+                    targetValue = slotWidth * slot,
+                    animationSpec = if (reduced) snap() else spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
+                    label = "barHighlight",
                 )
-                Text(
-                    label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (isSelected) g.textPrimary else g.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                Box(
+                    Modifier
+                        .offset(x = x + 4.dp, y = 8.dp)
+                        .width(slotWidth - 8.dp)
+                        .height(52.dp)
+                        .clip(pill)
+                        .background(g.accent.copy(alpha = 0.20f)),
                 )
             }
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                barTabs.forEachIndexed { index, item ->
+                    if (index == 2) Spacer(Modifier.weight(1f))
+                    val isSelected = index == selectedTab
+                    val label = stringResource(item.label)
+                    val iconScale by animateFloatAsState(
+                        targetValue = if (isSelected && !reduced) 1.14f else 1f,
+                        animationSpec = spring(dampingRatio = 0.5f, stiffness = 500f),
+                        label = "tabIcon",
+                    )
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .semantics { this.selected = isSelected }
+                            .clickable(role = Role.Tab, onClick = {
+                                if (!isSelected) haptics.tick()
+                                onSelect(item.route)
+                            }),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(
+                            item.icon,
+                            contentDescription = null,
+                            tint = if (isSelected) g.accent else g.textSecondary,
+                            modifier = Modifier
+                                .size(24.dp)
+                                .graphicsLayer { scaleX = iconScale; scaleY = iconScale },
+                        )
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (isSelected) g.textPrimary else g.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+
+        // The raised + button, drawn over the bar's top edge.
+        val interaction = remember { MutableInteractionSource() }
+        val pressed by interaction.collectIsPressedAsState()
+        val pressScale by animateFloatAsState(
+            targetValue = if (pressed && !reduced) 0.9f else 1f,
+            animationSpec = spring(dampingRatio = 0.5f, stiffness = 500f),
+            label = "plusPress",
+        )
+        val addLabel = stringResource(R.string.home_add_expense)
+        val topUpLabel = stringResource(R.string.home_top_up)
+        Box(
+            Modifier
+                .align(Alignment.TopCenter)
+                .offset(y = (-12).dp)
+                .size(60.dp)
+                .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
+                .shadow(16.dp, CircleShape, ambientColor = g.accent, spotColor = g.accent)
+                .clip(CircleShape)
+                .background(Brush.linearGradient(listOf(lerp(g.accent, Color.White, 0.35f), g.accent)))
+                .border(1.dp, Color.White.copy(alpha = 0.5f), CircleShape)
+                .combinedClickable(
+                    interactionSource = interaction,
+                    indication = ripple(),
+                    role = Role.Button,
+                    onClickLabel = addLabel,
+                    onLongClickLabel = topUpLabel,
+                    onLongClick = {
+                        haptics.confirm()
+                        onTopUp()
+                    },
+                    onClick = {
+                        haptics.tap()
+                        onAdd()
+                    },
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Rounded.Add, contentDescription = addLabel, tint = g.onAccent, modifier = Modifier.size(30.dp))
         }
     }
 }

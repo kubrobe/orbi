@@ -1,5 +1,8 @@
 package com.kubrobe.orbi.ui.components
 
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.shadow
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -51,18 +54,23 @@ import com.kubrobe.orbi.ui.theme.LocalGlass
 import com.kubrobe.orbi.ui.theme.accentFor
 import com.kubrobe.orbi.ui.theme.tabular
 
-/** Colored round badge with an icon. Decorative: the row next to it carries the text. */
+/**
+ * Colored tile with a white icon: a rounded square in a deep shade of [tint] with a soft glow of the same color.
+ * The shade is darkened so the white icon keeps at least 3:1 contrast. Decorative: the row next to it carries the text.
+ */
 @Composable
 fun IconBadge(icon: ImageVector, tint: Color, size: Dp = 44.dp, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(size * 0.32f)
     Box(
         modifier
             .size(size)
-            .clip(CircleShape)
-            .background(tint.copy(alpha = 0.18f))
-            .border(1.dp, tint.copy(alpha = 0.35f), CircleShape),
+            .shadow(6.dp, shape, ambientColor = tint, spotColor = tint)
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(lerp(tint, Color.Black, 0.22f), lerp(tint, Color.Black, 0.42f))))
+            .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.40f), Color.White.copy(alpha = 0.05f))), shape),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.5f))
+        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(size * 0.5f))
     }
 }
 
@@ -94,7 +102,7 @@ fun TransactionRow(
     val g = LocalGlass.current
     val isExpense = tx.type == TxType.EXPENSE
     val title = when {
-        !isExpense -> stringResource(R.string.topup_label)
+        !isExpense -> stringResource(tx.topUpSource?.let { topUpSourceRes(it) } ?: R.string.topup_label)
         category != null -> categoryName(category)
         else -> stringResource(R.string.cat_other)
     }
@@ -170,8 +178,8 @@ fun EmptyState(icon: ImageVector, title: String, body: String, modifier: Modifie
             Modifier.fillMaxWidth().padding(28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            IconBadge(icon, g.accent, size = 56.dp)
-            Spacer(Modifier.height(14.dp))
+            EmptyIllustration(icon)
+            Spacer(Modifier.height(8.dp))
             Text(title, style = MaterialTheme.typography.titleMedium, color = g.textPrimary)
             Spacer(Modifier.height(6.dp))
             Text(
@@ -198,6 +206,7 @@ fun GlassChip(
     val fg by animateColorAsState(if (selected) g.onAccent else g.textPrimary, label = "chipFg")
     val shape = RoundedCornerShape(50)
     val isSelected = selected
+    val haptics = rememberHaptics()
     Row(
         modifier
             .heightIn(min = 48.dp)
@@ -205,7 +214,7 @@ fun GlassChip(
             .background(if (isSelected) bg else g.glassFillTop)
             .border(1.dp, if (isSelected) bg else g.glassBorderTop, shape)
             .semantics { this.selected = isSelected }
-            .clickable(role = Role.Tab, onClick = onClick)
+            .clickable(role = Role.Tab, onClick = { if (!isSelected) haptics.tick(); onClick() })
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,

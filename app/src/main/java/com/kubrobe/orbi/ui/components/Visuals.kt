@@ -89,3 +89,11 @@ fun walletTypeLabel(type: WalletType): Int = when (type) {
 @Composable
 fun money(minor: Long, currency: CurrencyCode, signed: Boolean = false): String =
     Money.format(minor, currency, stringResource(R.string.currency_uzs), signed)
+
+@androidx.annotation.StringRes
+fun topUpSourceRes(source: com.kubrobe.orbi.data.db.TopUpSource): Int = when (source) {
+    com.kubrobe.orbi.data.db.TopUpSource.SALARY -> R.string.topup_source_salary
+    com.kubrobe.orbi.data.db.TopUpSource.GIFT -> R.string.topup_source_gift
+    com.kubrobe.orbi.data.db.TopUpSource.CASH -> R.string.topup_source_cash
+    com.kubrobe.orbi.data.db.TopUpSource.OTHER -> R.string.topup_source_other
+}

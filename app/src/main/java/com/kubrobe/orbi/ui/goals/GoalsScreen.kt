@@ -38,6 +38,12 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.graphics.graphicsLayer
+import com.kubrobe.orbi.ui.components.rememberHaptics
+import com.kubrobe.orbi.ui.theme.LocalReducedMotion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -204,6 +210,20 @@ private fun GoalCard(item: GoalItem, onAdd: () -> Unit, onTakeOut: () -> Unit, o
     val g = LocalGlass.current
     val goal = item.goal.goal
     val tint = accentFor(goal.colorIndex)
+    val haptics = rememberHaptics()
+    val reduced = LocalReducedMotion.current
+    val pop = remember { Animatable(1f) }
+    var wasReached by remember { mutableStateOf(item.progress.reached) }
+    LaunchedEffect(item.progress.reached) {
+        if (item.progress.reached && !wasReached) {
+            haptics.confirm()
+            if (!reduced) {
+                pop.snapTo(0.82f)
+                pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
+            }
+        }
+        wasReached = item.progress.reached
+    }
     GlassCard(modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -214,6 +234,7 @@ private fun GoalCard(item: GoalItem, onAdd: () -> Unit, onTakeOut: () -> Unit, o
                     icon = if (item.progress.reached) Icons.Rounded.Check else goalIcon(goal.iconKey),
                     description = goalRingDescription(item),
                     size = 64.dp,
+                    modifier = Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value },
                 )
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {

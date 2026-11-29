@@ -2,6 +2,7 @@ package com.kubrobe.orbi.ui.theme
 
 import android.app.Activity
 import android.provider.Settings
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -11,57 +12,68 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
-private val DarkScheme = darkColorScheme(
-    primary = Teal400,
-    onPrimary = Ink950,
-    primaryContainer = Teal700,
-    onPrimaryContainer = Color(0xFFE0FFFB),
-    secondary = Aqua400,
-    onSecondary = Ink950,
-    background = Ink950,
-    onBackground = DarkGlass.textPrimary,
-    surface = Ink900,
-    onSurface = DarkGlass.textPrimary,
-    surfaceVariant = Ink800,
-    onSurfaceVariant = DarkGlass.textSecondary,
-    surfaceContainerHigh = Ink800,
-    outline = Color(0xFF4A7C7A),
-    error = Coral400,
-    onError = Ink950,
-)
-
-private val LightScheme = lightColorScheme(
-    primary = Teal700,
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFCCFBF1),
-    onPrimaryContainer = Color(0xFF042F2E),
-    secondary = Color(0xFF0E7490),
-    onSecondary = Color.White,
-    background = Mist50,
-    onBackground = LightGlass.textPrimary,
-    surface = Color.White,
-    onSurface = LightGlass.textPrimary,
-    surfaceVariant = Mist100,
-    onSurfaceVariant = LightGlass.textSecondary,
-    surfaceContainerHigh = Color.White,
-    outline = Color(0xFF8DB3B0),
-    error = Color(0xFFBE123C),
-    onError = Color.White,
-)
+/** Material colors follow the chosen accent theme, so stock components (switches, dialogs, fields) match. */
+private fun schemeFor(g: GlassColors): ColorScheme =
+    if (g.isDark) darkColorScheme(
+        primary = g.accent,
+        onPrimary = g.onAccent,
+        primaryContainer = lerp(g.background, g.accent, 0.30f),
+        onPrimaryContainer = g.textPrimary,
+        secondary = g.accent,
+        onSecondary = g.onAccent,
+        background = g.background,
+        onBackground = g.textPrimary,
+        surface = lerp(g.background, Color.White, 0.05f),
+        onSurface = g.textPrimary,
+        surfaceVariant = lerp(g.background, Color.White, 0.09f),
+        onSurfaceVariant = g.textSecondary,
+        surfaceContainerHigh = lerp(g.background, Color.White, 0.09f),
+        outline = lerp(g.background, g.textSecondary, 0.45f),
+        error = Coral400,
+        onError = Ink950,
+    ) else lightColorScheme(
+        primary = g.accent,
+        onPrimary = g.onAccent,
+        primaryContainer = lerp(Color.White, g.accent, 0.16f),
+        onPrimaryContainer = g.textPrimary,
+        secondary = g.accent,
+        onSecondary = g.onAccent,
+        background = g.background,
+        onBackground = g.textPrimary,
+        surface = Color.White,
+        onSurface = g.textPrimary,
+        surfaceVariant = lerp(g.background, g.accent, 0.08f),
+        onSurfaceVariant = g.textSecondary,
+        surfaceContainerHigh = Color.White,
+        outline = lerp(Color.White, g.textSecondary, 0.55f),
+        error = Color(0xFFBE123C),
+        onError = Color.White,
+    )
 
 /** True when the user turned animations off (Developer options / Accessibility "Remove animations"). */
 val LocalReducedMotion = staticCompositionLocalOf { false }
 
+/** Whether Orbi should vibrate on taps and confirmations (Settings switch). */
+val LocalHapticsEnabled = staticCompositionLocalOf { true }
+
 @Composable
-fun OrbiTheme(darkTheme: Boolean, content: @Composable () -> Unit) {
+fun OrbiTheme(
+    darkTheme: Boolean,
+    accent: AccentTheme = AccentTheme.TEAL,
+    haptics: Boolean = true,
+    content: @Composable () -> Unit,
+) {
     val context = LocalContext.current
     val reducedMotion = remember(context) {
         Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     }
+    val glass = remember(accent, darkTheme) { glassColorsFor(accent, darkTheme) }
+    val scheme = remember(glass) { schemeFor(glass) }
 
     // Match status/navigation bar icon colors to the app theme (not only the system theme).
     val view = LocalView.current
@@ -75,11 +87,12 @@ fun OrbiTheme(darkTheme: Boolean, content: @Composable () -> Unit) {
     }
 
     CompositionLocalProvider(
-        LocalGlass provides if (darkTheme) DarkGlass else LightGlass,
+        LocalGlass provides glass,
         LocalReducedMotion provides reducedMotion,
+        LocalHapticsEnabled provides haptics,
     ) {
         MaterialTheme(
-            colorScheme = if (darkTheme) DarkScheme else LightScheme,
+            colorScheme = scheme,
             typography = OrbiTypography,
             content = content,
         )

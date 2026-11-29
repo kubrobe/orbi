@@ -1,9 +1,11 @@
 package com.kubrobe.orbi.ui.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.kubrobe.orbi.R
@@ -14,6 +16,14 @@ val JakartaSans = FontFamily(
     Font(R.font.plus_jakarta_sans_semibold, FontWeight.SemiBold),
     Font(R.font.plus_jakarta_sans_bold, FontWeight.Bold),
     Font(R.font.plus_jakarta_sans_extrabold, FontWeight.ExtraBold),
+)
+
+/** Space Grotesk (variable font): used only for big amounts, so balances have their own character. */
+@OptIn(ExperimentalTextApi::class)
+val DisplayFont = FontFamily(
+    Font(R.font.space_grotesk, FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
+    Font(R.font.space_grotesk, FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
+    Font(R.font.space_grotesk, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
 )
 
 private fun style(size: Int, weight: FontWeight, line: Int, tracking: Double = 0.0) = TextStyle(
@@ -44,3 +54,6 @@ val OrbiTypography = Typography(
 
 /** Money is always shown with tabular (equal-width) digits so amounts don't jiggle. */
 fun TextStyle.tabular(): TextStyle = copy(fontFeatureSettings = "tnum")
+
+/** Big-number look: Space Grotesk with tabular digits. Use for balances and the add-expense amount. */
+fun TextStyle.display(): TextStyle = copy(fontFamily = DisplayFont, fontFeatureSettings = "tnum")

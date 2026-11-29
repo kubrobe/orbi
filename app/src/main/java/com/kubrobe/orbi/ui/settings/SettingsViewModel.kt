@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import com.kubrobe.orbi.ui.theme.AccentTheme
 import kotlinx.coroutines.launch
 
 /** "" = follow the phone's language. */
@@ -57,6 +58,14 @@ class SettingsViewModel(
 
     fun setTheme(mode: ThemeMode) {
         viewModelScope.launch { store.setThemeMode(mode) }
+    }
+
+    fun setAccent(accent: AccentTheme) {
+        viewModelScope.launch { store.setAccent(accent) }
+    }
+
+    fun setHapticsEnabled(enabled: Boolean) {
+        viewModelScope.launch { store.setHapticsEnabled(enabled) }
     }
 
     fun setMainCurrency(currency: CurrencyCode) {

@@ -361,4 +361,24 @@
     <string name="widget_name">Orbi balanslari</string>
     <string name="widget_description">Hamyon balanslari, bugun xavfsiz sarflash summasi va tezkor + Xarajat tugmasi</string>
     <string name="widget_over_by">%1$s ga oshdi</string>
+    <string name="settings_accent">Urg‘u rangi</string>
+    <string name="accent_teal">Firuza</string>
+    <string name="accent_violet">Binafsha</string>
+    <string name="accent_lime">Laym</string>
+    <string name="accent_graphite">Grafit</string>
+    <string name="settings_haptics">Tebranish</string>
+    <string name="settings_haptics_title">Tebranish bilan javob</string>
+    <string name="settings_haptics_body">Tugmalarda, saqlaganda va maqsadga yetganda yengil tebranish.</string>
+    <string name="wallet_stack_position">%2$d tadan %1$d-hamyon</string>
+    <string name="wallet_stack_next">Keyingi hamyonni ko‘rsatish</string>
+    <string name="wallet_card_balance">Balans</string>
+    <string name="action_saved">Saqlandi</string>
+    <string name="topup_source_salary">Maosh</string>
+    <string name="topup_source_gift">Sovg‘a</string>
+    <string name="topup_source_cash">Naqd pul</string>
+    <string name="topup_source_other">Boshqa</string>
+    <string name="field_topup_source">Manba</string>
+    <string name="wallet_add_money">%1$s hamyoniga pul qo‘shish</string>
+    <string name="keypad_hide">Klaviaturani yashirish</string>
+    <string name="keypad_show">Klaviaturani ko‘rsatish</string>
 </resources>

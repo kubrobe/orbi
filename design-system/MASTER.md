@@ -4,7 +4,7 @@ Source of truth for every screen. Code lives in `app/src/main/java/com/kubrobe/o
 Rules follow the `ui-ux-pro-max-mobile` skill (accessibility and touch first).
 
 ## Style
-- **Glassmorphism**, teal/aqua accent, dark and light themes (follows the system by default).
+- **Richer glass**: real backdrop blur (Haze; tinted fallback below Android 12) on the floating bar, accent themes Teal (default), Violet, Lime, Graphite picked in Settings, dark and light themes (follows the system by default).
 - Background: slowly drifting radial light "blobs" (teal, aqua, indigo) on a deep ink (dark) or mist (light) base. Static when the phone's animations are off.
 - Glass surfaces: vertical gradient fill (white 13%→5% dark / 78%→52% light) + 1dp gradient border (light top edge).
 - One primary action per screen, filled with the accent color.
@@ -34,7 +34,10 @@ Money always uses tabular digits: `style.tabular()`.
 - Entrance: rise 24dp + fade, 420ms, 40ms stagger per item (`Modifier.enterAnimation(index)`).
 - Press: spring scale to 0.97 (`GlassCard`).
 - Numbers: balances count up/down with a soft spring (`animatedLong`).
-- Add screen rises from below (deeper level) and drops back on exit; exits are faster than entrances.
+- Tabs cross-fade with a slight scale; the Add screen grows out of the + button (spring) and shrinks back into it; exits are faster than entrances.
+- Saving: the amount flies down into the selected wallet, the wallet chip pulses, its balance ticks down, the Save button turns green with a check.
+- Wallet cards: drag or tap flies the top card away and the next springs forward; dots show the position; TalkBack gets a "next wallet" action.
+- Haptics (`rememberHaptics`): key tap, select tick, save confirm, error reject, goal reached; one Settings switch turns them off.
 - Everything respects "Remove animations" (`LocalReducedMotion`).
 
 ## Charts

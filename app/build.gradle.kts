@@ -13,11 +13,21 @@ android {
         applicationId = "com.kubrobe.orbi"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.4.0-day4"
+        versionCode = 5
+        versionName = "0.4.5-design"
         vectorDrawables { useSupportLibrary = true }
         // Only ship the languages Orbi supports (English, Uzbek Latin, Russian).
         resourceConfigurations += listOf("en", "uz", "ru")
+    }
+
+    // One fixed debug key (a public test key, never used for release) so every CI build installs over the last one.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {
@@ -50,6 +60,7 @@ ksp {
 
 dependencies {
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
@@ -80,6 +91,7 @@ dependencies {
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.glance.appwidget)
+    implementation(libs.haze)
 
     testImplementation(libs.junit)
 }

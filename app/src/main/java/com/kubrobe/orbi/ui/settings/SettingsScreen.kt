@@ -1,5 +1,20 @@
 package com.kubrobe.orbi.ui.settings
 
+import com.kubrobe.orbi.ui.components.rememberHaptics
+import com.kubrobe.orbi.ui.theme.glassColorsFor
+import com.kubrobe.orbi.ui.theme.AccentTheme
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -279,8 +294,33 @@ fun SettingsScreen(
             }
         }
 
+        item(key = "accent") {
+            SettingsSection(Icons.Rounded.Palette, stringResource(R.string.settings_accent), Modifier.enterAnimation(6)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    AccentTheme.entries.forEach { accent ->
+                        AccentSwatch(
+                            accent = accent,
+                            selected = settings.accent == accent,
+                            onClick = { viewModel.setAccent(accent) },
+                        )
+                    }
+                }
+            }
+        }
+
+        item(key = "haptics") {
+            SettingsSection(Icons.Rounded.Vibration, stringResource(R.string.settings_haptics), Modifier.enterAnimation(7)) {
+                SwitchRow(
+                    title = stringResource(R.string.settings_haptics_title),
+                    body = stringResource(R.string.settings_haptics_body),
+                    checked = settings.hapticsEnabled,
+                    onCheckedChange = { viewModel.setHapticsEnabled(it) },
+                )
+            }
+        }
+
         item(key = "about") {
-            SettingsSection(Icons.Rounded.Lock, stringResource(R.string.settings_about), Modifier.enterAnimation(6)) {
+            SettingsSection(Icons.Rounded.Lock, stringResource(R.string.settings_about), Modifier.enterAnimation(8)) {
                 Text(stringResource(R.string.settings_privacy), style = MaterialTheme.typography.bodyMedium, color = g.textPrimary)
                 Spacer(Modifier.height(6.dp))
                 Text(
@@ -363,6 +403,41 @@ private fun SecuritySection(
             Spacer(Modifier.height(4.dp))
             Text(stringResource(R.string.lock_privacy_note), style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
         }
+    }
+}
+
+/** One accent choice: a round swatch (48dp target) with its name under it; the selected one has a check. */
+@Composable
+private fun AccentSwatch(accent: AccentTheme, selected: Boolean, onClick: () -> Unit) {
+    val g = LocalGlass.current
+    val preview = remember(accent, g.isDark) { glassColorsFor(accent, g.isDark) }
+    val name = stringResource(
+        when (accent) {
+            AccentTheme.TEAL -> R.string.accent_teal
+            AccentTheme.VIOLET -> R.string.accent_violet
+            AccentTheme.LIME -> R.string.accent_lime
+            AccentTheme.GRAPHITE -> R.string.accent_graphite
+        }
+    )
+    val haptics = rememberHaptics()
+    Column(
+        Modifier
+            .widthIn(min = 64.dp)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = { if (!selected) haptics.tick(); onClick() }),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .background(Brush.linearGradient(listOf(preview.accent, preview.blobA.copy(alpha = 1f))))
+                .border(if (selected) 3.dp else 1.dp, if (selected) g.textPrimary else g.glassBorderTop, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (selected) Icon(Icons.Rounded.Check, contentDescription = null, tint = preview.onAccent, modifier = Modifier.size(24.dp))
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(name, style = MaterialTheme.typography.labelMedium, color = if (selected) g.textPrimary else g.textSecondary)
     }
 }
 
