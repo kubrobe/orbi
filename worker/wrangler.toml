@@ -4,7 +4,7 @@ compatibility_date = "2026-11-01"
 
 [vars]
 # Gemini model used for both tasks (free tier). Change it here, no app update needed.
-MODEL = "gemini-2.5-flash-lite"
+MODEL = "gemini-3.5-flash-lite"
 
 # Secrets (never put these in this file):
 #   npx wrangler secret put GEMINI_API_KEY
@@ -15,9 +15,9 @@ MODEL = "gemini-2.5-flash-lite"
 # A) Workers KV: free, no card needed (1 GB, 25 MB per file). Create it once with:
 #      npx wrangler kv namespace create orbi-backup
 #    then paste the printed id below and remove the leading "#" from these 3 lines.
-# [[kv_namespaces]]
-# binding = "BACKUP_KV"
-# id = "PASTE_NAMESPACE_ID_HERE"
+[[kv_namespaces]]
+binding = "BACKUP_KV"
+id = "beaf1158d5434f108f50f2ddd2a8786f"
 #
 # B) R2: bigger free allowance, but Cloudflare asks for a payment card to enable it.
 #      npx wrangler r2 bucket create orbi-backup
