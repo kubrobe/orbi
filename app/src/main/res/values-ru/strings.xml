@@ -379,4 +379,7 @@
     <string name="settings_haptics">Вибрация</string>
     <string name="settings_haptics_title">Вибро-отклик</string>
     <string name="settings_haptics_body">Лёгкий отклик на клавиатуре, при сохранении и при достижении цели.</string>
+    <string name="wallet_stack_position">Кошелёк %1$d из %2$d</string>
+    <string name="wallet_stack_next">Показать следующий кошелёк</string>
+    <string name="wallet_card_balance">Баланс</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.kubrobe.orbi.ui.home
 
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -77,6 +78,7 @@ import com.kubrobe.orbi.ui.theme.GlassCard
 import com.kubrobe.orbi.ui.theme.GlassShapeLarge
 import com.kubrobe.orbi.ui.theme.LocalGlass
 import com.kubrobe.orbi.ui.theme.accentFor
+import com.kubrobe.orbi.ui.theme.display
 import com.kubrobe.orbi.ui.theme.tabular
 import java.time.LocalTime
 
@@ -109,7 +111,7 @@ fun HomeScreen(
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item(key = "header") { Greeting(Modifier.enterAnimation(0)) }
+        item(key = "header") { Greeting(onOpenSettings, Modifier.enterAnimation(0)) }
         item(key = "hero") {
             BalanceHero(state, savedInGoals = goals.savedMain, modifier = Modifier.enterAnimation(1))
         }
@@ -172,14 +174,7 @@ fun HomeScreen(
                 }
             }
             item(key = "wallets") {
-                LazyRow(
-                    Modifier.enterAnimation(4),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(state.wallets, key = { it.wallet.id }) { w ->
-                        WalletMiniCard(w, onClick = onOpenWallets)
-                    }
-                }
+                WalletCardStack(state.wallets, Modifier.enterAnimation(4))
             }
         }
         if (goals.loaded) {
@@ -229,7 +224,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun Greeting(modifier: Modifier = Modifier) {
+private fun Greeting(onOpenSettings: () -> Unit, modifier: Modifier = Modifier) {
     val hour = LocalTime.now().hour
     val greeting = stringResource(
         when (hour) {
@@ -244,12 +239,13 @@ private fun Greeting(modifier: Modifier = Modifier) {
             Text(greeting, style = MaterialTheme.typography.bodyLarge, color = g.textSecondary)
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineLarge, color = g.textPrimary)
         }
-        // Small orbit mark
-        Box(
-            Modifier.size(44.dp).clip(CircleShape).background(g.accent.copy(alpha = 0.18f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(Modifier.size(16.dp).clip(CircleShape).background(g.accent))
+        GlassCard(Modifier.size(48.dp), shape = CircleShape, onClick = onOpenSettings) {
+            Icon(
+                Icons.Rounded.Settings,
+                contentDescription = stringResource(R.string.nav_settings),
+                tint = g.textPrimary,
+                modifier = Modifier.align(Alignment.Center).size(24.dp),
+            )
         }
     }
 }
@@ -266,7 +262,7 @@ private fun BalanceHero(state: HomeUiState, savedInGoals: Long, modifier: Modifi
             Spacer(Modifier.height(6.dp))
             Text(
                 money(animatedTotal, state.mainCurrency),
-                style = MaterialTheme.typography.displaySmall.tabular(),
+                style = MaterialTheme.typography.displaySmall.display(),
                 color = g.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -354,32 +350,6 @@ private fun SetupCard(onSetup: () -> Unit, onDismiss: () -> Unit, modifier: Modi
             IconButton(onClick = onDismiss) {
                 Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close), tint = g.textSecondary)
             }
-        }
-    }
-}
-
-@Composable
-private fun WalletMiniCard(item: WalletWithBalance, onClick: () -> Unit) {
-    val g = LocalGlass.current
-    val tint = accentFor(item.wallet.colorIndex)
-    GlassCard(Modifier.width(168.dp), onClick = onClick) {
-        Column(Modifier.padding(16.dp)) {
-            IconBadge(walletIcon(item.wallet.type), tint, size = 36.dp)
-            Spacer(Modifier.height(12.dp))
-            Text(
-                walletName(item.wallet),
-                style = MaterialTheme.typography.labelMedium,
-                color = g.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                money(item.balanceMinor, item.wallet.currency),
-                style = MaterialTheme.typography.titleMedium.tabular(),
-                color = if (item.balanceMinor < 0) g.expense else g.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
         }
     }
 }

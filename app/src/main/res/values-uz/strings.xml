@@ -369,4 +369,7 @@
     <string name="settings_haptics">Tebranish</string>
     <string name="settings_haptics_title">Tebranish bilan javob</string>
     <string name="settings_haptics_body">Tugmalarda, saqlaganda va maqsadga yetganda yengil tebranish.</string>
+    <string name="wallet_stack_position">%2$d tadan %1$d-hamyon</string>
+    <string name="wallet_stack_next">Keyingi hamyonni ko‘rsatish</string>
+    <string name="wallet_card_balance">Balans</string>
 </resources>
