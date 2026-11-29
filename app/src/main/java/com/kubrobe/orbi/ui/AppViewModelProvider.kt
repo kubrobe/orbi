@@ -20,6 +20,7 @@ import com.kubrobe.orbi.ui.wallets.WalletsViewModel
 import com.kubrobe.orbi.ui.budgets.BudgetsViewModel
 import com.kubrobe.orbi.ui.debts.DebtsViewModel
 import com.kubrobe.orbi.ui.rates.RatesViewModel
+import com.kubrobe.orbi.ui.wallets.WalletDetailViewModel
 import com.kubrobe.orbi.ui.backup.BackupViewModel
 
 object AppViewModelProvider {
@@ -33,6 +34,7 @@ object AppViewModelProvider {
         initializer { ImportViewModel(orbi(), orbi().container.captureRepository, orbi().container.repository) }
         initializer { AddTransactionViewModel(createSavedStateHandle(), orbi().container.repository, orbi().container.receiptStore) }
         initializer { HistoryViewModel(orbi().container.repository, orbi().container.receiptStore) }
+        initializer { WalletDetailViewModel(createSavedStateHandle(), orbi().container.repository) }
         initializer { WalletsViewModel(orbi().container.repository, orbi().container.transferRepository, orbi().container.rates) }
         initializer { BudgetsViewModel(orbi().container.repository, orbi().container.categoryBudgetRepository, orbi().container.settings, orbi().container.rates) }
         initializer { DebtsViewModel(orbi().container.debtRepository, orbi().container.settings, orbi().container.rates) }

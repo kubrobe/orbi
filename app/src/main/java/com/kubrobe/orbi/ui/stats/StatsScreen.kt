@@ -1,5 +1,14 @@
 package com.kubrobe.orbi.ui.stats
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -32,7 +41,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -205,6 +213,12 @@ private fun DonutCard(state: StatsUiState, modifier: Modifier = Modifier) {
 private fun LegendRow(slice: CategorySlice, currency: CurrencyCode) {
     val g = LocalGlass.current
     val color = sliceColor(slice)
+    val reduced = LocalReducedMotion.current
+    val fill by animateFloatAsState(
+        targetValue = slice.share.coerceIn(0.02f, 1f),
+        animationSpec = if (reduced) snap() else tween(700, easing = FastOutSlowInEasing),
+        label = "legend-share",
+    )
     val name = when {
         slice.category != null -> categoryName(slice.category)
         else -> stringResource(R.string.cat_other)
@@ -216,7 +230,7 @@ private fun LegendRow(slice: CategorySlice, currency: CurrencyCode) {
             Text(name, style = MaterialTheme.typography.titleSmall, color = g.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             // Share bar
             Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(6.dp).clip(CircleShape).background(g.glassBorderBottom)) {
-                Box(Modifier.fillMaxWidth(slice.share.coerceIn(0.02f, 1f)).height(6.dp).clip(CircleShape).background(color))
+                Box(Modifier.fillMaxWidth(fill).height(6.dp).clip(CircleShape).background(color))
             }
         }
         Spacer(Modifier.width(12.dp))
@@ -235,9 +249,10 @@ private fun DailyCard(state: StatsUiState, modifier: Modifier = Modifier) {
     LaunchedEffect(state.period, state.total) {
         if (!reduced) {
             grow.snapTo(0f)
-            grow.animateTo(1f, tween(600, easing = FastOutSlowInEasing))
+            grow.animateTo(1f, tween(900, easing = FastOutSlowInEasing))
         }
     }
+    var selected by remember(state.period, state.total) { mutableStateOf<Int?>(null) }
     val today = LocalDate.now()
     val locale = currentLocale()
     val dayFmt = remember(locale) { DateTimeFormatter.ofPattern("d MMM", locale) }
@@ -256,16 +271,32 @@ private fun DailyCard(state: StatsUiState, modifier: Modifier = Modifier) {
         Column(Modifier.padding(20.dp)) {
             Text(stringResource(R.string.stats_daily), style = MaterialTheme.typography.titleMedium, color = g.textPrimary)
             Spacer(Modifier.height(14.dp))
-            Canvas(Modifier.fillMaxWidth().height(150.dp).semantics { contentDescription = chartDescription }) {
+            Canvas(
+                Modifier.fillMaxWidth().height(150.dp)
+                    .semantics { contentDescription = chartDescription }
+                    // Tap a bar to read its day and amount; tap again to clear.
+                    .pointerInput(state.days) {
+                        detectTapGestures { pos ->
+                            val n = state.days.size.coerceAtLeast(1)
+                            val index = (pos.x / (size.width.toFloat() / n)).toInt().coerceIn(0, n - 1)
+                            selected = if (selected == index) null else index
+                        }
+                    },
+            ) {
                 val n = state.days.size.coerceAtLeast(1)
                 val slot = size.width / n
                 val barWidth = (slot * 0.62f).coerceAtLeast(2f)
                 val radius = CornerRadius(barWidth / 2, barWidth / 2)
                 state.days.forEachIndexed { i, day ->
-                    val h = (day.amount.toFloat() / maxValue) * size.height * grow.value
+                    // Bars rise one after another: each starts a little after the one before it.
+                    val spread = 0.6f
+                    val own = ((grow.value * (1f + spread)) - spread * i / n).coerceIn(0f, 1f)
+                    val h = (day.amount.toFloat() / maxValue) * size.height * own
                     val color = when {
+                        i == selected -> barColor
                         day.date == today -> barColor
                         day.date.isAfter(today) -> futureColor
+                        selected != null -> pastColor.copy(alpha = 0.35f)
                         else -> pastColor
                     }
                     val x = i * slot + (slot - barWidth) / 2
@@ -295,6 +326,17 @@ private fun DailyCard(state: StatsUiState, modifier: Modifier = Modifier) {
                     Text(days[days.size / 2].date.format(dayFmt), style = MaterialTheme.typography.labelSmall, color = g.textSecondary)
                     Spacer(Modifier.weight(1f))
                     Text(days.last().date.format(dayFmt), style = MaterialTheme.typography.labelSmall, color = g.textSecondary)
+                }
+            }
+            selected?.let { i ->
+                state.days.getOrNull(i)?.let { day ->
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "${day.date.format(dayFmt)} · ${money(day.amount, state.currency)}",
+                        style = MaterialTheme.typography.titleSmall.tabular(),
+                        color = g.accent,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
                 }
             }
             Spacer(Modifier.height(12.dp))

@@ -39,6 +39,11 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.LaunchedEffect
 import com.kubrobe.orbi.LaunchAction
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import com.kubrobe.orbi.ui.components.LocalSharedTransitionScope
+import com.kubrobe.orbi.ui.wallets.WalletDetailScreen
+import com.kubrobe.orbi.ui.wallets.WalletDetailViewModel
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -147,7 +152,12 @@ sealed class Route(val route: String) {
     data object Debts : Route("debts")
     data object Rates : Route("rates")
     data object Backup : Route("backup")
-    data object Add : Route("add?${AddTransactionViewModel.ARG_TYPE}={${AddTransactionViewModel.ARG_TYPE}}&${AddTransactionViewModel.ARG_WALLET}={${AddTransactionViewModel.ARG_WALLET}}") {
+    data object WalletDetail : Route("wallet/{${WalletDetailViewModel.ARG_ID}}") {
+        fun create(id: Long) = "wallet/$id"
+    }
+    data object Add : Route("add?${AddTransactionViewModel.ARG_TYPE}={${AddTransactionViewModel.ARG_TYPE}}&${AddTransactionViewModel.ARG_WALLET}={${AddTransactionViewModel.ARG_WALLET}}&${AddTransactionViewModel.ARG_EDIT}={${AddTransactionViewModel.ARG_EDIT}}") {
+        /** Opens the same screen filled with an existing transaction. */
+        fun edit(id: Long) = "add?${AddTransactionViewModel.ARG_TYPE}=${TxType.EXPENSE.name}&${AddTransactionViewModel.ARG_WALLET}=-1&${AddTransactionViewModel.ARG_EDIT}=$id"
         fun create(type: TxType, walletId: Long? = null) =
             "add?${AddTransactionViewModel.ARG_TYPE}=${type.name}&${AddTransactionViewModel.ARG_WALLET}=${walletId ?: -1L}"
     }
@@ -168,6 +178,7 @@ private val barTabs = topLevel.filter { it.route != Route.Settings }
 
 private const val BOTTOM_BAR_SPACE = 112 // dp of list padding so content never hides behind the floating bar
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun OrbiAppUi(
     launchAction: LaunchAction? = null,
@@ -219,6 +230,8 @@ fun OrbiAppUi(
       Box(Modifier.fillMaxSize()) {
         // Everything the glass bar floats over is the "haze source": the bar blurs what is behind it.
         OrbiBackground(Modifier.hazeSource(hazeState)) {
+            SharedTransitionLayout {
+            CompositionLocalProvider(LocalSharedTransitionScope provides this) {
             NavHost(
                 navController = nav,
                 startDestination = Route.Home.route,
@@ -243,9 +256,28 @@ fun OrbiAppUi(
                         onOpenRates = { nav.navigate(Route.Rates.route) },
                     )
                 }
-                composable(Route.History.route) { HistoryScreen(contentPadding) }
+                composable(Route.History.route) {
+                    HistoryScreen(contentPadding, onEdit = { id -> nav.navigate(Route.Add.edit(id)) })
+                }
                 composable(Route.Stats.route) { StatsScreen(contentPadding) }
-                composable(Route.Wallets.route) { WalletsScreen(contentPadding) }
+                composable(Route.Wallets.route) {
+                    WalletsScreen(
+                        contentPadding,
+                        onOpenWallet = { id -> nav.navigate(Route.WalletDetail.create(id)) },
+                        visibilityScope = this,
+                    )
+                }
+                // The card grows out of the one on the Wallets list, so this screen only fades.
+                composable(
+                    route = Route.WalletDetail.route,
+                    arguments = listOf(navArgument(WalletDetailViewModel.ARG_ID) { type = NavType.LongType }),
+                    enterTransition = { fadeIn(tween(260)) },
+                    exitTransition = { fadeOut(tween(160)) },
+                    popEnterTransition = { fadeIn(tween(220)) },
+                    popExitTransition = { fadeOut(tween(200)) },
+                ) {
+                    WalletDetailScreen(detailPadding, onBack = { nav.popBackStack() }, visibilityScope = this)
+                }
                 composable(Route.Settings.route) {
                     SettingsScreen(
                         contentPadding = contentPadding,
@@ -305,6 +337,10 @@ fun OrbiAppUi(
                             type = NavType.LongType
                             defaultValue = -1L
                         },
+                        navArgument(AddTransactionViewModel.ARG_EDIT) {
+                            type = NavType.LongType
+                            defaultValue = -1L
+                        },
                     ),
                     // The add screen grows out of the + button (bottom centre) and shrinks back into it.
                     enterTransition = {
@@ -328,6 +364,8 @@ fun OrbiAppUi(
                         },
                     )
                 }
+            }
+            }
             }
 
         }

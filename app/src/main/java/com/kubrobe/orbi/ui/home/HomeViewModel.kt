@@ -21,6 +21,10 @@ import com.kubrobe.orbi.domain.BudgetMath
 import com.kubrobe.orbi.domain.BudgetSummary
 import com.kubrobe.orbi.domain.CurrencyCode
 import com.kubrobe.orbi.domain.InsightMath
+import com.kubrobe.orbi.domain.MonthEnd
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import com.kubrobe.orbi.domain.WeeklyInsights
 import com.kubrobe.orbi.domain.RateTable
 import com.kubrobe.orbi.domain.sumInto
@@ -97,6 +101,51 @@ class HomeViewModel(
         ),
     ) { main, r, expenses -> InsightMath.weekly(expenses, r, main, LocalDate.now()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /**
+     * Start day (epoch day) of the last finished budget month if it ended under budget and hasn't been
+     * celebrated yet; null otherwise. Needs rates for every amount, so it stays quiet rather than guess.
+     */
+    val monthWin: StateFlow<Long?> = settings.settings
+        .map { it.budgetStartDay }
+        .distinctUntilChanged()
+        .flatMapLatest { startDay ->
+            val previous = BudgetMath.periodFor(LocalDate.now(), startDay).shifted(-1)
+            combine(
+                repository.expensesBetween(previous.start.startMillis(), previous.endExclusive.startMillis()),
+                settings.settings,
+                rates.rates,
+            ) { expenses, s, r ->
+                val converted = expenses.map { r.convert(it.amountMinor, it.currency, s.budgetCurrency) }
+                val day = previous.start.toEpochDay()
+                if (converted.any { it == null } || day == s.celebratedPeriodEpochDay) {
+                    null
+                } else if (MonthEnd.finishedUnderBudget(converted.sumOf { it ?: 0L }, s.budgetMinor)) {
+                    day
+                } else {
+                    null
+                }
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun dismissMonthWin(epochDay: Long) {
+        viewModelScope.launch { settings.markPeriodCelebrated(epochDay) }
+    }
+
+    private val _refreshing = MutableStateFlow(false)
+    val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
+
+    /** Pull to refresh: fetches today's rates now. Stays visible for a moment so the orbit is seen. */
+    fun refresh() {
+        if (_refreshing.value) return
+        viewModelScope.launch {
+            _refreshing.value = true
+            rates.refreshIfStale(force = true)
+            delay(700)
+            _refreshing.value = false
+        }
+    }
 
     /** Recurring payments waiting for a tap ("Rent was due — add it?"). */
     val dueCount: StateFlow<Int> =

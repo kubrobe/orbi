@@ -1,5 +1,18 @@
 package com.kubrobe.orbi.ui.history
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import com.kubrobe.orbi.ui.components.rememberHaptics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,7 +31,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.remember
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
 import com.kubrobe.orbi.data.db.TxType
@@ -65,6 +77,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun HistoryScreen(
     contentPadding: PaddingValues,
+    onEdit: (Long) -> Unit,
     viewModel: HistoryViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -96,6 +109,19 @@ fun HistoryScreen(
 
     val deletedMessage = stringResource(R.string.history_deleted)
     val undoLabel = stringResource(R.string.action_undo)
+
+    fun deleteWithUndo(id: Long) {
+        viewModel.delete(id) { removed ->
+            scope.launch {
+                val result = snackbar.showSnackbar(
+                    message = deletedMessage,
+                    actionLabel = undoLabel,
+                    duration = SnackbarDuration.Long,
+                )
+                if (result == SnackbarResult.ActionPerformed) viewModel.restore(removed)
+            }
+        }
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -137,7 +163,7 @@ fun HistoryScreen(
             }
         } else if (state.days.isNotEmpty() && !filter.isActive) {
             item(key = "hint") {
-                Text(stringResource(R.string.history_hint_long_press), style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
+                Text(stringResource(R.string.history_hint_swipe), style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
             }
         }
         shownDays.forEach { day ->
@@ -158,14 +184,19 @@ fun HistoryScreen(
                 }
             }
             items(day.items, key = { "tx-${it.id}" }) { tx ->
-                TransactionRow(
-                    tx = tx,
-                    category = tx.categoryId?.let(state.categoriesById::get),
-                    wallet = state.walletsById[tx.walletId],
-                    onLongClick = { pendingDeleteId = tx.id },
-                    onClick = tx.receiptPath?.let { name -> { viewingReceipt = name } },
+                SwipeRow(
+                    onEdit = { onEdit(tx.id) },
+                    onDelete = { deleteWithUndo(tx.id) },
                     modifier = Modifier.animateItem(),
-                )
+                ) {
+                    TransactionRow(
+                        tx = tx,
+                        category = tx.categoryId?.let(state.categoriesById::get),
+                        wallet = state.walletsById[tx.walletId],
+                        onLongClick = { pendingDeleteId = tx.id },
+                        onClick = tx.receiptPath?.let { name -> { viewingReceipt = name } },
+                    )
+                }
             }
         }
     }
@@ -197,16 +228,7 @@ fun HistoryScreen(
             confirmButton = {
                 TextButton(onClick = {
                     pendingDeleteId = null
-                    viewModel.delete(id) { removed ->
-                        scope.launch {
-                            val result = snackbar.showSnackbar(
-                                message = deletedMessage,
-                                actionLabel = undoLabel,
-                                duration = SnackbarDuration.Long,
-                            )
-                            if (result == SnackbarResult.ActionPerformed) viewModel.restore(removed)
-                        }
-                    }
+                    deleteWithUndo(id)
                 }) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
@@ -326,4 +348,54 @@ private fun HistoryFilters(
             }
         }
     }
+}
+
+
+/**
+ * Swipe right to edit (the row springs back and the edit screen opens), swipe left to delete (the row leaves
+ * and the screen offers Undo). The coloured backing carries an icon, so colour is never the only cue.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SwipeRow(
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val g = LocalGlass.current
+    val haptics = rememberHaptics()
+    val currentEdit by rememberUpdatedState(onEdit)
+    val currentDelete by rememberUpdatedState(onDelete)
+    val state = rememberSwipeToDismissBoxState(
+        positionalThreshold = { total -> total * 0.35f },
+        confirmValueChange = { value ->
+            when (value) {
+                SwipeToDismissBoxValue.StartToEnd -> { haptics.tick(); currentEdit(); false }
+                SwipeToDismissBoxValue.EndToStart -> { haptics.confirm(); currentDelete(); true }
+                SwipeToDismissBoxValue.Settled -> false
+            }
+        },
+    )
+    SwipeToDismissBox(
+        state = state,
+        modifier = modifier,
+        backgroundContent = {
+            val direction = state.dismissDirection
+            val editing = direction == SwipeToDismissBoxValue.StartToEnd
+            val deleting = direction == SwipeToDismissBoxValue.EndToStart
+            val tint = when {
+                editing -> g.accent
+                deleting -> MaterialTheme.colorScheme.error
+                else -> Color.Transparent
+            }
+            Box(
+                Modifier.fillMaxSize().clip(RoundedCornerShape(20.dp)).background(tint.copy(alpha = 0.16f)).padding(horizontal = 24.dp),
+                contentAlignment = if (editing) Alignment.CenterStart else Alignment.CenterEnd,
+            ) {
+                if (editing) Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.action_edit), tint = tint)
+                if (deleting) Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.action_delete), tint = tint)
+            }
+        },
+    ) { content() }
 }

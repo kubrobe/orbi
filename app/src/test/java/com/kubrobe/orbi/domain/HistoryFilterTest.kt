@@ -45,3 +45,16 @@ class HistoryFilterTest {
         assertEquals(true, HistoryFilter(from = LocalDate.of(2026, 1, 1)).isActive)
     }
 }
+
+class MonthEndTest {
+    @Test fun underOrEqualBudgetWins() {
+        assertTrue(MonthEnd.finishedUnderBudget(spentMinor = 900, budgetMinor = 1_000))
+        assertTrue(MonthEnd.finishedUnderBudget(spentMinor = 1_000, budgetMinor = 1_000))
+    }
+
+    @Test fun overBudgetEmptyMonthOrNoBudgetDoNotWin() {
+        assertFalse(MonthEnd.finishedUnderBudget(1_001, 1_000))
+        assertFalse(MonthEnd.finishedUnderBudget(0, 1_000))
+        assertFalse(MonthEnd.finishedUnderBudget(500, 0))
+    }
+}

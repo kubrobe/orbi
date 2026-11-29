@@ -553,4 +553,12 @@
     <string name="history_no_results">No transactions match</string>
     <string name="history_results_summary">%1$d found</string>
     <string name="history_results_spent">spent %1$s</string>
+    <string name="action_edit">Edit</string>
+    <string name="add_title_edit">Edit transaction</string>
+    <string name="history_hint_swipe">Swipe right to edit, left to delete. Tap a receipt icon to view it.</string>
+    <string name="month_win_title">Last month ended under budget</string>
+    <string name="month_win_body">Well done. Tap to dismiss.</string>
+    <string name="wallet_detail_transactions">Transactions</string>
+    <string name="wallet_detail_empty">Payments and top-ups for this wallet will show up here.</string>
+    <string name="wallet_detail_missing">This wallet no longer exists.</string>
 </resources>
