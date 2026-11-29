@@ -382,4 +382,5 @@
     <string name="wallet_stack_position">Кошелёк %1$d из %2$d</string>
     <string name="wallet_stack_next">Показать следующий кошелёк</string>
     <string name="wallet_card_balance">Баланс</string>
+    <string name="action_saved">Сохранено</string>
 </resources>

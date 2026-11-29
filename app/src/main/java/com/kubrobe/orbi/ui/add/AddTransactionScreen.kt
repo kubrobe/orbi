@@ -1,5 +1,20 @@
 package com.kubrobe.orbi.ui.add
 
+import com.kubrobe.orbi.ui.theme.display
+import com.kubrobe.orbi.ui.theme.LocalReducedMotion
+import com.kubrobe.orbi.ui.components.animatedLong
+import com.kubrobe.orbi.ui.components.rememberHaptics
+import kotlinx.coroutines.delay
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.expandVertically
@@ -109,14 +124,30 @@ fun AddTransactionScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val form = state.form
     val g = LocalGlass.current
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberHaptics()
+    val reduced = LocalReducedMotion.current
     val currentOnSaved by rememberUpdatedState(onSaved)
+    val density = LocalDensity.current
 
+    // The save moment: the amount shrinks and flies down into the wallet, the wallet pulses and its
+    // balance counts down (animatedLong on the chip), then the sheet closes. ~0.6 s in total.
+    val fly = remember { Animatable(0f) }
+    val pulse = remember { Animatable(1f) }
+    var saved by remember { mutableStateOf(false) }
     LaunchedEffect(form.savedType) {
-        val saved = form.savedType ?: return@LaunchedEffect
-        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-        currentOnSaved(saved)
+        val type = form.savedType ?: return@LaunchedEffect
+        saved = true
+        haptics.confirm()
+        if (!reduced) {
+            fly.animateTo(1f, tween(360, easing = CubicBezierEasing(0.5f, -0.25f, 0.3f, 1f)))
+            pulse.snapTo(1.08f)
+            pulse.animateTo(1f, spring(dampingRatio = 0.35f, stiffness = 500f))
+            delay(160)
+        }
+        currentOnSaved(type)
     }
+    // A refused save (empty amount, no category...) gets a short "no" buzz.
+    LaunchedEffect(form.error) { if (form.error != null) haptics.reject() }
 
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
 
@@ -162,7 +193,16 @@ fun AddTransactionScreen(
                 )
             }
 
-            AmountDisplay(form.amountText, state.currency, form.type)
+            AmountDisplay(
+                form.amountText, state.currency, form.type,
+                Modifier.graphicsLayer {
+                    val p = fly.value
+                    translationY = p * with(density) { 170.dp.toPx() }
+                    scaleX = 1f - 0.75f * p
+                    scaleY = 1f - 0.75f * p
+                    alpha = 1f - p * p
+                },
+            )
 
             AnimatedVisibility(visible = form.error != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                 Text(
@@ -178,10 +218,11 @@ fun AddTransactionScreen(
                 items(state.wallets, key = { it.wallet.id }) { w ->
                     val selected = w.wallet.id == state.selectedWallet?.wallet?.id
                     GlassChip(
-                        label = "${walletName(w.wallet)} · ${money(w.balanceMinor, w.wallet.currency)}",
+                        label = "${walletName(w.wallet)} · ${money(animatedLong(w.balanceMinor), w.wallet.currency)}",
                         selected = selected,
                         onClick = { viewModel.onWallet(w.wallet.id) },
                         icon = walletIcon(w.wallet.type),
+                        modifier = if (selected) Modifier.graphicsLayer { scaleX = pulse.value; scaleY = pulse.value } else Modifier,
                     )
                 }
             }
@@ -227,13 +268,14 @@ fun AddTransactionScreen(
         Keypad(
             allowDecimal = state.currency.decimals > 0,
             onKey = { key ->
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                haptics.tap()
                 viewModel.onKey(key)
             },
             modifier = Modifier.padding(horizontal = 16.dp),
         )
         SaveButton(
             saving = form.saving,
+            done = saved,
             onClick = viewModel::save,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
         )
@@ -252,7 +294,7 @@ fun AddTransactionScreen(
 }
 
 @Composable
-private fun AmountDisplay(amountText: String, currency: CurrencyCode, type: TxType) {
+private fun AmountDisplay(amountText: String, currency: CurrencyCode, type: TxType, modifier: Modifier = Modifier) {
     val g = LocalGlass.current
     val shown = Money.formatInput(amountText, currency)
     val suffix = when (currency) {
@@ -260,15 +302,26 @@ private fun AmountDisplay(amountText: String, currency: CurrencyCode, type: TxTy
         else -> currency.symbol
     }
     val sign = if (type == TxType.EXPENSE) "−" else "+"
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    // Every key press gives the number a small spring "pop".
+    val reduced = LocalReducedMotion.current
+    val pop = remember { Animatable(1f) }
+    LaunchedEffect(amountText) {
+        if (!reduced && amountText.isNotEmpty()) {
+            pop.snapTo(1.06f)
+            pop.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = 700f))
+        }
+    }
+    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = if (currency == CurrencyCode.UZS) "$sign$shown" else "$sign$suffix$shown",
-            style = MaterialTheme.typography.displayMedium.tabular(),
+            style = MaterialTheme.typography.displayMedium.display(),
             color = if (amountText.isEmpty()) g.textSecondary else g.textPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            modifier = Modifier
+                .graphicsLayer { scaleX = pop.value; scaleY = pop.value }
+                .semantics { liveRegion = LiveRegionMode.Polite },
         )
         if (currency == CurrencyCode.UZS) {
             Text(suffix, style = MaterialTheme.typography.titleMedium, color = g.textSecondary)
@@ -299,13 +352,14 @@ private fun CategoryCell(category: CategoryEntity, selected: Boolean, onClick: (
     val shape = RoundedCornerShape(18.dp)
     val name = categoryName(category)
     val isSelected = selected
+    val haptics = rememberHaptics()
     Column(
         modifier
             .clip(shape)
             .background(if (isSelected) tint.copy(alpha = 0.22f) else g.glassFillBottom)
             .border(if (isSelected) 2.dp else 1.dp, if (isSelected) tint else g.glassBorderBottom, shape)
             .semantics { this.selected = isSelected }
-            .clickable(role = Role.RadioButton, onClick = onClick)
+            .clickable(role = Role.RadioButton, onClick = { if (!isSelected) haptics.tick(); onClick() })
             .padding(vertical = 10.dp, horizontal = 4.dp)
             .heightIn(min = 72.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -371,26 +425,40 @@ private fun KeypadKey(key: Char, onKey: (Char) -> Unit, modifier: Modifier = Mod
 }
 
 @Composable
-private fun SaveButton(saving: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun SaveButton(saving: Boolean, done: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val g = LocalGlass.current
+    val reduced = LocalReducedMotion.current
     val shape = RoundedCornerShape(50)
+    // On success the button turns green and the check pops in with a spring.
+    val fill by animateColorAsState(if (done) g.income else g.accent, label = "saveFill")
+    val checkScale by animateFloatAsState(
+        targetValue = if (done) 1.25f else 1f,
+        animationSpec = if (reduced) snap() else spring(dampingRatio = 0.35f, stiffness = 400f),
+        label = "saveCheck",
+    )
+    val onFill = if (done) (if (g.isDark) Color(0xFF04201A) else Color.White) else g.onAccent
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .clip(shape)
-            .background(g.accent)
-            .clickable(enabled = !saving, role = Role.Button, onClick = onClick)
+            .background(fill)
+            .clickable(enabled = !saving && !done, role = Role.Button, onClick = onClick)
             .padding(horizontal = 24.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (saving) {
+        if (saving && !done) {
             CircularProgressIndicator(color = g.onAccent, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
         } else {
-            Icon(Icons.Rounded.Check, contentDescription = null, tint = g.onAccent)
+            Icon(
+                Icons.Rounded.Check,
+                contentDescription = null,
+                tint = onFill,
+                modifier = Modifier.graphicsLayer { scaleX = checkScale; scaleY = checkScale },
+            )
             Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.action_save), style = MaterialTheme.typography.titleMedium, color = g.onAccent)
+            Text(stringResource(if (done) R.string.action_saved else R.string.action_save), style = MaterialTheme.typography.titleMedium, color = onFill)
         }
     }
 }
