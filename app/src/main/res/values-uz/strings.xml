@@ -363,6 +363,11 @@
     <string name="widget_preview_amount">1 250 000 so‘m</string>
     <string name="widget_preview_button">+ Xarajat</string>
     <string name="widget_over_by">%1$s ga oshdi</string>
+    <string name="widget_spent_today">Bugun sarflandi</string>
+    <string name="widget_recent">So‘nggi</string>
+    <string name="widget_budget_used">Byudjetning %1$d%% ishlatildi</string>
+    <string name="widget_tap_hide">Summalarni yashirish yoki ko‘rsatish uchun bosing</string>
+    <string name="widget_no_expenses">Hali xarajat yo‘q</string>
     <string name="settings_accent">Urg‘u rangi</string>
     <string name="accent_teal">Firuza</string>
     <string name="accent_violet">Binafsha</string>

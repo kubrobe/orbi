@@ -157,11 +157,11 @@ sealed class Route(val route: String) {
     data object WalletDetail : Route("wallet/{${WalletDetailViewModel.ARG_ID}}") {
         fun create(id: Long) = "wallet/$id"
     }
-    data object Add : Route("add?${AddTransactionViewModel.ARG_TYPE}={${AddTransactionViewModel.ARG_TYPE}}&${AddTransactionViewModel.ARG_WALLET}={${AddTransactionViewModel.ARG_WALLET}}&${AddTransactionViewModel.ARG_EDIT}={${AddTransactionViewModel.ARG_EDIT}}") {
+    data object Add : Route("add?${AddTransactionViewModel.ARG_TYPE}={${AddTransactionViewModel.ARG_TYPE}}&${AddTransactionViewModel.ARG_WALLET}={${AddTransactionViewModel.ARG_WALLET}}&${AddTransactionViewModel.ARG_EDIT}={${AddTransactionViewModel.ARG_EDIT}}&${AddTransactionViewModel.ARG_CATEGORY}={${AddTransactionViewModel.ARG_CATEGORY}}") {
         /** Opens the same screen filled with an existing transaction. */
         fun edit(id: Long) = "add?${AddTransactionViewModel.ARG_TYPE}=${TxType.EXPENSE.name}&${AddTransactionViewModel.ARG_WALLET}=-1&${AddTransactionViewModel.ARG_EDIT}=$id"
-        fun create(type: TxType, walletId: Long? = null) =
-            "add?${AddTransactionViewModel.ARG_TYPE}=${type.name}&${AddTransactionViewModel.ARG_WALLET}=${walletId ?: -1L}"
+        fun create(type: TxType, walletId: Long? = null, categoryId: Long? = null) =
+            "add?${AddTransactionViewModel.ARG_TYPE}=${type.name}&${AddTransactionViewModel.ARG_WALLET}=${walletId ?: -1L}&${AddTransactionViewModel.ARG_CATEGORY}=${categoryId ?: -1L}"
     }
 }
 
@@ -184,6 +184,7 @@ private const val BOTTOM_BAR_SPACE = 112 // dp of list padding so content never 
 @Composable
 fun OrbiAppUi(
     launchAction: LaunchAction? = null,
+    launchCategoryId: Long? = null,
     onLaunchActionHandled: () -> Unit = {},
 ) {
     val nav = rememberNavController()
@@ -217,7 +218,7 @@ fun OrbiAppUi(
     // Opened from the widget or a notification: go straight to the right screen (once).
     LaunchedEffect(launchAction) {
         when (launchAction) {
-            LaunchAction.ADD_EXPENSE -> nav.navigate(Route.Add.create(TxType.EXPENSE)) { launchSingleTop = true }
+            LaunchAction.ADD_EXPENSE -> nav.navigate(Route.Add.create(TxType.EXPENSE, categoryId = launchCategoryId)) { launchSingleTop = true }
             LaunchAction.RECURRING -> nav.navigate(Route.Recurring.route) { launchSingleTop = true }
             LaunchAction.BUDGETS -> nav.navigate(Route.Budgets.route) { launchSingleTop = true }
             LaunchAction.DEBTS -> nav.navigate(Route.Debts.route) { launchSingleTop = true }
@@ -344,6 +345,10 @@ fun OrbiAppUi(
                             defaultValue = -1L
                         },
                         navArgument(AddTransactionViewModel.ARG_EDIT) {
+                            type = NavType.LongType
+                            defaultValue = -1L
+                        },
+                        navArgument(AddTransactionViewModel.ARG_CATEGORY) {
                             type = NavType.LongType
                             defaultValue = -1L
                         },

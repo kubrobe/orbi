@@ -3,13 +3,14 @@
     <color name="launch_background">#EAF6F5</color>
     <color name="ic_launcher_background">#111218</color>
 
-    <!-- Home-screen widget (light). Text on the glass meets 4.5:1. -->
-    <color name="widget_bg_top">#F2FFFBF0</color>
-    <color name="widget_bg_bottom">#E0F6E9C4</color>
-    <color name="widget_border">#FFFFF3CF</color>
-    <color name="widget_text">#231A06</color>
-    <color name="widget_text_secondary">#5B4A26</color>
-    <color name="widget_accent">#92400E</color>
+    <!-- Home-screen widget (light), neutral: the live widget takes its accent from the app theme. Text on the glass meets 4.5:1. -->
+    <color name="widget_bg_top">#F2FFFFFF</color>
+    <color name="widget_bg_bottom">#F2F4F4F5</color>
+    <color name="widget_border">#26000000</color>
+    <color name="widget_text">#18181B</color>
+    <color name="widget_text_secondary">#4B5563</color>
+    <color name="widget_accent">#374151</color>
     <color name="widget_on_accent">#FFFFFF</color>
+    <color name="widget_chip">#14000000</color>
     <color name="widget_warning">#BE123C</color>
 </resources>

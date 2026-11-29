@@ -80,7 +80,12 @@ class AddTransactionViewModel(
     private var originalOccurredAt: Long = 0L
     private var originalDate: LocalDate? = null
 
-    private val form = MutableStateFlow(AddForm(type = initialType, walletId = initialWallet, editing = editId != null))
+    /** Chosen up front by the widget's quick-add buttons; the repository still validates on save. */
+    private val initialCategory: Long? = savedStateHandle.get<Long>(ARG_CATEGORY)?.takeIf { it > 0 }
+
+    private val form = MutableStateFlow(
+        AddForm(type = initialType, walletId = initialWallet, categoryId = initialCategory, editing = editId != null),
+    )
 
     init {
         if (editId != null) {
@@ -115,7 +120,7 @@ class AddTransactionViewModel(
         repository.activeCategories,
     ) { f, wallets, categories ->
         AddUiState(form = f, wallets = wallets, categories = categories)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AddUiState(form = AddForm(type = initialType, walletId = initialWallet)))
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AddUiState(form = AddForm(type = initialType, walletId = initialWallet, categoryId = initialCategory)))
 
     fun onType(type: TxType) = form.update { it.copy(type = type, error = null) }
 
@@ -277,5 +282,6 @@ class AddTransactionViewModel(
         const val ARG_TYPE = "type"
         const val ARG_WALLET = "wallet"
         const val ARG_EDIT = "edit"
+        const val ARG_CATEGORY = "category"
     }
 }
