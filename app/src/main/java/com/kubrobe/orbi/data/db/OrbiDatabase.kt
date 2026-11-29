@@ -29,6 +29,7 @@ abstract class OrbiDatabase : RoomDatabase() {
     companion object {
         fun build(context: Context): OrbiDatabase =
             Room.databaseBuilder(context.applicationContext, OrbiDatabase::class.java, "orbi.db")
+                .openHelperFactory(DatabaseEncryption.factory(context.applicationContext))
                 .addCallback(SeedCallback)
                 .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .build()
