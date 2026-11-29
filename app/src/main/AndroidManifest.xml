@@ -14,9 +14,18 @@
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <!-- Android 13+: "Rent is due today" notifications. Asked for when the first recurring payment is saved. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Voice input fallback: only asked when the phone has no speech dialog, and only used right after you tap a language. No audio is stored. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <!-- Android 11+: lets the app picker list launchable apps (to choose Payme, ATTO, ...). -->
     <queries>
+        <!-- Voice input: the phone's speech dialog and speech recognition service. -->
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
