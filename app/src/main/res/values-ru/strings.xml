@@ -468,7 +468,6 @@
     <string name="rates_refresh">Обновить курсы</string>
     <string name="rates_refreshing">Обновление…</string>
     <string name="rates_updated">Курсы актуальны.</string>
-    <string name="rates_failed">Не удалось загрузить курсы. Используются сохранённые.</string>
     <string name="rates_converter">Конвертер</string>
     <plurals name="debt_notif_title">
         <item quantity="one">Срок %1$d долга</item>

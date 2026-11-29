@@ -458,7 +458,6 @@
     <string name="rates_refresh">Kurslarni yangilash</string>
     <string name="rates_refreshing">Yangilanmoqda…</string>
     <string name="rates_updated">Kurslar yangi.</string>
-    <string name="rates_failed">Kurslarni yuklab bo‘lmadi. Saqlangan kurslar ishlatiladi.</string>
     <string name="rates_converter">Konvertor</string>
     <plurals name="debt_notif_title">
         <item quantity="one">%1$d ta qarzning muddati keldi</item>

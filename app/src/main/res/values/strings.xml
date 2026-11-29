@@ -474,7 +474,6 @@
     <string name="rates_refresh">Refresh rates</string>
     <string name="rates_refreshing">Refreshing…</string>
     <string name="rates_updated">Rates are up to date.</string>
-    <string name="rates_failed">Could not download rates. Your saved rates stay in use.</string>
     <string name="rates_converter">Converter</string>
     <plurals name="debt_notif_title">
         <item quantity="one">%1$d debt is due</item>
