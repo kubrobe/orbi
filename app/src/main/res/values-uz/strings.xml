@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_home">Asosiy</string>
+    <string name="nav_history">Tarix</string>
+    <string name="nav_stats">Statistika</string>
+    <string name="nav_wallets">Hamyonlar</string>
+    <string name="nav_settings">Sozlamalar</string>
+
+    <string name="home_greeting_morning">Xayrli tong</string>
+    <string name="home_greeting_afternoon">Xayrli kun</string>
+    <string name="home_greeting_evening">Xayrli kech</string>
+    <string name="home_total_balance">Umumiy balans</string>
+    <string name="home_other_currencies">Boshqa valyutalarda</string>
+    <string name="home_spent_today">Bugun sarflandi</string>
+    <string name="home_recent">So‘nggi</string>
+    <string name="home_see_all">Barchasi</string>
+    <string name="home_empty_title">Hali tranzaksiya yo‘q</string>
+    <string name="home_empty_body">Birinchi xarajatni kiritish uchun + tugmasini bosing.</string>
+    <string name="home_setup_title">Boshlang‘ich balansni kiriting</string>
+    <string name="home_setup_body">Balans birinchi kundan to‘g‘ri bo‘lishi uchun har bir hamyonda hozir qancha pul borligini kiriting.</string>
+    <string name="home_setup_action">Sozlash</string>
+    <string name="home_add_expense">Xarajat qo‘shish</string>
+    <string name="home_top_up">To‘ldirish</string>
+
+    <string name="add_title_expense">Yangi xarajat</string>
+    <string name="add_title_topup">Hamyonni to‘ldirish</string>
+    <string name="type_expense">Xarajat</string>
+    <string name="type_topup">To‘ldirish</string>
+    <string name="field_wallet">Hamyon</string>
+    <string name="field_category">Kategoriya</string>
+    <string name="field_note">Izoh (ixtiyoriy)</string>
+    <string name="field_date">Sana</string>
+    <string name="error_amount">Noldan katta summani kiriting.</string>
+    <string name="error_amount_too_big">Summa juda katta.</string>
+    <string name="error_category">Kategoriyani tanlang.</string>
+    <string name="saved_expense">Xarajat saqlandi</string>
+    <string name="saved_topup">Hamyon to‘ldirildi</string>
+    <string name="keypad_delete">Oxirgi raqamni o‘chirish</string>
+    <string name="keypad_decimal">O‘nlik nuqta</string>
+
+    <string name="date_today">Bugun</string>
+    <string name="date_yesterday">Kecha</string>
+
+    <string name="history_title">Tarix</string>
+    <string name="history_empty_title">Hozircha bo‘sh</string>
+    <string name="history_empty_body">Xarajat va to‘ldirishlaringiz shu yerda kunlar bo‘yicha ko‘rinadi.</string>
+    <string name="history_deleted">Tranzaksiya o‘chirildi</string>
+    <string name="delete_confirm_title">Bu tranzaksiya o‘chirilsinmi?</string>
+    <string name="delete_confirm_body">Hamyon balansi avvalgi holatiga qaytadi.</string>
+    <string name="history_hint_long_press">O‘chirish uchun tranzaksiyani bosib turing.</string>
+
+    <string name="wallets_title">Hamyonlar</string>
+    <string name="wallets_add">Hamyon qo‘shish</string>
+    <string name="wallet_edit">Hamyonni tahrirlash</string>
+    <string name="wallet_new">Yangi hamyon</string>
+    <string name="wallet_name">Nomi</string>
+    <string name="wallet_type">Turi</string>
+    <string name="wallet_currency">Valyuta</string>
+    <string name="wallet_initial">Boshlang‘ich balans</string>
+    <string name="wallet_initial_help">Orbi’dan foydalanishni boshlashdan oldin bu hamyonda qancha pul bo‘lgan.</string>
+    <string name="wallet_current">Joriy balans</string>
+    <string name="wallet_type_cash">Naqd</string>
+    <string name="wallet_type_card">Karta</string>
+    <string name="wallet_type_ewallet">Elektron hamyon</string>
+    <string name="wallet_archive">Hamyonni arxivlash</string>
+    <string name="wallet_archive_body">Hamyon yashiriladi, lekin tarixi saqlanadi.</string>
+    <string name="error_wallet_name">Hamyonga nom bering.</string>
+    <string name="seed_wallet_cash">Naqd pul</string>
+    <string name="seed_wallet_card">Humo / Uzcard</string>
+    <string name="seed_wallet_ewallet">Payme / Click</string>
+
+    <string name="stats_title">Statistika</string>
+    <string name="stats_soon_title">Grafiklar 2-kuni qo‘shiladi</string>
+    <string name="stats_soon_body">Kategoriyalar bo‘yicha xarajatlar, tendensiyalar, byudjet va bugun qancha sarflash mumkinligi.</string>
+
+    <string name="settings_title">Sozlamalar</string>
+    <string name="settings_language">Til</string>
+    <string name="settings_theme">Mavzu</string>
+    <string name="settings_about">Ilova haqida</string>
+    <string name="settings_version">Versiya %1$s</string>
+    <string name="settings_privacy">Ma’lumotlaringiz shu telefonda qoladi. Hech narsa yuklanmaydi.</string>
+    <string name="lang_system">Tizim tili</string>
+    <string name="theme_system">Tizim</string>
+    <string name="theme_light">Yorug‘</string>
+    <string name="theme_dark">Qorong‘i</string>
+
+    <string name="cat_food">Ovqat va kafe</string>
+    <string name="cat_transport">Transport</string>
+    <string name="cat_dorm">Yotoqxona va to‘lovlar</string>
+    <string name="cat_gym">Sport zal va sport</string>
+    <string name="cat_shopping">Xaridlar</string>
+    <string name="cat_health">Salomatlik</string>
+    <string name="cat_education">Ta’lim</string>
+    <string name="cat_fun">Dam olish</string>
+    <string name="cat_phone">Telefon va internet</string>
+    <string name="cat_gifts">Sovg‘alar</string>
+    <string name="cat_other">Boshqa</string>
+    <string name="topup_label">To‘ldirish</string>
+
+    <string name="currency_uzs">so‘m</string>
+
+    <string name="action_save">Saqlash</string>
+    <string name="action_cancel">Bekor qilish</string>
+    <string name="action_delete">O‘chirish</string>
+    <string name="action_undo">Qaytarish</string>
+    <string name="action_close">Yopish</string>
+    <string name="action_back">Orqaga</string>
+    <string name="cd_add_transaction">Tranzaksiya qo‘shish</string>
+</resources>

@@ -1,0 +1,293 @@
+package com.kubrobe.orbi.ui.home
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Savings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.kubrobe.orbi.R
+import com.kubrobe.orbi.data.db.TxType
+import com.kubrobe.orbi.data.db.WalletWithBalance
+import com.kubrobe.orbi.domain.CurrencyCode
+import com.kubrobe.orbi.ui.AppViewModelProvider
+import com.kubrobe.orbi.ui.components.EmptyState
+import com.kubrobe.orbi.ui.components.IconBadge
+import com.kubrobe.orbi.ui.components.SectionHeader
+import com.kubrobe.orbi.ui.components.TransactionRow
+import com.kubrobe.orbi.ui.components.animatedLong
+import com.kubrobe.orbi.ui.components.enterAnimation
+import com.kubrobe.orbi.ui.components.money
+import com.kubrobe.orbi.ui.components.walletIcon
+import com.kubrobe.orbi.ui.components.walletName
+import com.kubrobe.orbi.ui.theme.GlassCard
+import com.kubrobe.orbi.ui.theme.GlassShapeLarge
+import com.kubrobe.orbi.ui.theme.LocalGlass
+import com.kubrobe.orbi.ui.theme.accentFor
+import com.kubrobe.orbi.ui.theme.tabular
+import java.time.LocalTime
+
+@Composable
+fun HomeScreen(
+    contentPadding: PaddingValues,
+    onAdd: (TxType) -> Unit,
+    onOpenWallets: () -> Unit,
+    onOpenHistory: () -> Unit,
+    viewModel: HomeViewModel = viewModel(factory = AppViewModelProvider.Factory),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val g = LocalGlass.current
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = contentPadding,
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        item(key = "header") { Greeting(Modifier.enterAnimation(0)) }
+        item(key = "hero") {
+            BalanceHero(state, Modifier.enterAnimation(1))
+        }
+        item(key = "actions") {
+            Row(Modifier.enterAnimation(2), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                ActionButton(
+                    label = stringResource(R.string.home_add_expense),
+                    primary = true,
+                    icon = { Icon(Icons.Rounded.Add, null) },
+                    onClick = { onAdd(TxType.EXPENSE) },
+                    modifier = Modifier.weight(1f),
+                )
+                ActionButton(
+                    label = stringResource(R.string.home_top_up),
+                    primary = false,
+                    icon = { Icon(Icons.Rounded.ArrowDownward, null) },
+                    onClick = { onAdd(TxType.TOP_UP) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        if (state.showSetupCard) {
+            item(key = "setup") {
+                SetupCard(onSetup = onOpenWallets, onDismiss = viewModel::dismissSetupCard, modifier = Modifier.animateItem())
+            }
+        }
+        if (state.wallets.isNotEmpty()) {
+            item(key = "walletsHeader") {
+                SectionHeader(stringResource(R.string.nav_wallets), Modifier.enterAnimation(3)) {
+                    TextButton(onClick = onOpenWallets) { Text(stringResource(R.string.home_see_all), color = g.accent) }
+                }
+            }
+            item(key = "wallets") {
+                LazyRow(
+                    Modifier.enterAnimation(4),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(state.wallets, key = { it.wallet.id }) { w ->
+                        WalletMiniCard(w, onClick = onOpenWallets)
+                    }
+                }
+            }
+        }
+        item(key = "recentHeader") {
+            SectionHeader(stringResource(R.string.home_recent), Modifier.enterAnimation(5)) {
+                if (state.recent.isNotEmpty()) {
+                    TextButton(onClick = onOpenHistory) { Text(stringResource(R.string.home_see_all), color = g.accent) }
+                }
+            }
+        }
+        if (state.loaded && state.recent.isEmpty()) {
+            item(key = "empty") {
+                EmptyState(
+                    icon = Icons.AutoMirrored.Rounded.ReceiptLong,
+                    title = stringResource(R.string.home_empty_title),
+                    body = stringResource(R.string.home_empty_body),
+                    modifier = Modifier.enterAnimation(6),
+                )
+            }
+        }
+        items(state.recent, key = { "tx-${it.id}" }) { tx ->
+            TransactionRow(
+                tx = tx,
+                category = tx.categoryId?.let(state.categoriesById::get),
+                wallet = state.walletsById[tx.walletId],
+                modifier = Modifier.animateItem(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Greeting(modifier: Modifier = Modifier) {
+    val hour = LocalTime.now().hour
+    val greeting = stringResource(
+        when (hour) {
+            in 5..11 -> R.string.home_greeting_morning
+            in 12..17 -> R.string.home_greeting_afternoon
+            else -> R.string.home_greeting_evening
+        }
+    )
+    val g = LocalGlass.current
+    Row(modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(greeting, style = MaterialTheme.typography.bodyLarge, color = g.textSecondary)
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineLarge, color = g.textPrimary)
+        }
+        // Small orbit mark
+        Box(
+            Modifier.size(44.dp).clip(CircleShape).background(g.accent.copy(alpha = 0.18f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(Modifier.size(16.dp).clip(CircleShape).background(g.accent))
+        }
+    }
+}
+
+@Composable
+private fun BalanceHero(state: HomeUiState, modifier: Modifier = Modifier) {
+    val g = LocalGlass.current
+    val uzsTotal = state.totals[CurrencyCode.UZS] ?: 0L
+    val animatedTotal = animatedLong(uzsTotal)
+    val others = state.totals.filterKeys { it != CurrencyCode.UZS }.filterValues { it != 0L }
+    GlassCard(modifier.fillMaxWidth(), shape = GlassShapeLarge) {
+        Column(Modifier.padding(22.dp)) {
+            Text(stringResource(R.string.home_total_balance), style = MaterialTheme.typography.labelLarge, color = g.textSecondary)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                money(animatedTotal, CurrencyCode.UZS),
+                style = MaterialTheme.typography.displaySmall.tabular(),
+                color = g.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            others.forEach { (currency, amount) ->
+                Text(
+                    money(amount, currency),
+                    style = MaterialTheme.typography.titleMedium.tabular(),
+                    color = g.textSecondary,
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+            val spent = state.spentToday[CurrencyCode.UZS] ?: 0L
+            Row(
+                Modifier
+                    .clip(CircleShape)
+                    .background(g.accent.copy(alpha = 0.16f))
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(R.string.home_spent_today), style = MaterialTheme.typography.labelMedium, color = g.textSecondary)
+                Spacer(Modifier.width(8.dp))
+                Text(money(spent, CurrencyCode.UZS), style = MaterialTheme.typography.labelLarge.tabular(), color = g.textPrimary)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActionButton(
+    label: String,
+    primary: Boolean,
+    icon: @Composable () -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val g = LocalGlass.current
+    GlassCard(modifier.heightIn(min = 56.dp), strong = false, onClick = onClick) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .then(if (primary) Modifier.background(g.accent) else Modifier)
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.material3.LocalContentColor provides if (primary) g.onAccent else g.textPrimary,
+            ) {
+                icon()
+                Spacer(Modifier.width(8.dp))
+                Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SetupCard(onSetup: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    val g = LocalGlass.current
+    GlassCard(modifier.fillMaxWidth()) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
+            IconBadge(Icons.Rounded.Savings, g.accent)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.home_setup_title), style = MaterialTheme.typography.titleSmall, color = g.textPrimary)
+                Spacer(Modifier.height(4.dp))
+                Text(stringResource(R.string.home_setup_body), style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
+                TextButton(onClick = onSetup, contentPadding = PaddingValues(0.dp)) {
+                    Text(stringResource(R.string.home_setup_action), color = g.accent)
+                }
+            }
+            IconButton(onClick = onDismiss) {
+                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close), tint = g.textSecondary)
+            }
+        }
+    }
+}
+
+@Composable
+private fun WalletMiniCard(item: WalletWithBalance, onClick: () -> Unit) {
+    val g = LocalGlass.current
+    val tint = accentFor(item.wallet.colorIndex)
+    GlassCard(Modifier.width(168.dp), onClick = onClick) {
+        Column(Modifier.padding(16.dp)) {
+            IconBadge(walletIcon(item.wallet.type), tint, size = 36.dp)
+            Spacer(Modifier.height(12.dp))
+            Text(
+                walletName(item.wallet),
+                style = MaterialTheme.typography.labelMedium,
+                color = g.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                money(item.balanceMinor, item.wallet.currency),
+                style = MaterialTheme.typography.titleMedium.tabular(),
+                color = if (item.balanceMinor < 0) g.expense else g.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}

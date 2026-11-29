@@ -1,0 +1,128 @@
+package com.kubrobe.orbi.data
+
+import com.kubrobe.orbi.data.db.CategoryEntity
+import com.kubrobe.orbi.data.db.OrbiDatabase
+import com.kubrobe.orbi.data.db.TransactionEntity
+import com.kubrobe.orbi.data.db.TxSource
+import com.kubrobe.orbi.data.db.TxType
+import com.kubrobe.orbi.data.db.WalletEntity
+import com.kubrobe.orbi.data.db.WalletType
+import com.kubrobe.orbi.data.db.WalletWithBalance
+import com.kubrobe.orbi.domain.CurrencyCode
+import kotlinx.coroutines.flow.Flow
+
+/** Single entry point for all data. ViewModels never touch DAOs directly. */
+class OrbiRepository(private val db: OrbiDatabase) {
+
+    val walletsWithBalance: Flow<List<WalletWithBalance>> = db.walletDao().observeActiveWithBalance()
+    val allWallets: Flow<List<WalletEntity>> = db.walletDao().observeAll()
+    val activeCategories: Flow<List<CategoryEntity>> = db.categoryDao().observeActive()
+    val allCategories: Flow<List<CategoryEntity>> = db.categoryDao().observeAll()
+    val allTransactions: Flow<List<TransactionEntity>> = db.transactionDao().observeAll()
+    val transactionCount: Flow<Int> = db.transactionDao().observeCount()
+    val walletIdsWithTransactions: Flow<List<Long>> = db.transactionDao().observeWalletIdsWithTransactions()
+
+    fun recentTransactions(limit: Int): Flow<List<TransactionEntity>> =
+        db.transactionDao().observeRecent(limit)
+
+    fun expensesBetween(from: Long, to: Long): Flow<List<TransactionEntity>> =
+        db.transactionDao().observeExpensesBetween(from, to)
+
+    /**
+     * Adds a manual expense or top-up. Validates inputs here (not only in the UI) so no caller
+     * can store a zero, negative or currency-mismatched amount.
+     */
+    suspend fun addTransaction(
+        walletId: Long,
+        categoryId: Long?,
+        type: TxType,
+        amountMinor: Long,
+        note: String?,
+        occurredAt: Long,
+        source: TxSource = TxSource.MANUAL,
+        externalRef: String? = null,
+    ): Long {
+        require(amountMinor > 0) { "amount must be positive" }
+        val wallet = requireNotNull(db.walletDao().getById(walletId)) { "unknown wallet" }
+        require(!wallet.archived) { "wallet is archived" }
+        if (type == TxType.EXPENSE) require(categoryId != null) { "expense needs a category" }
+        val cleanNote = note?.trim()?.take(MAX_NOTE_LENGTH)?.ifEmpty { null }
+        return db.transactionDao().insert(
+            TransactionEntity(
+                walletId = walletId,
+                categoryId = if (type == TxType.TOP_UP) null else categoryId,
+                type = type,
+                amountMinor = amountMinor,
+                currency = wallet.currency,
+                note = cleanNote,
+                occurredAt = occurredAt,
+                createdAt = System.currentTimeMillis(),
+                source = source,
+                externalRef = externalRef,
+            )
+        )
+    }
+
+    /** Deletes and returns the removed row so the UI can offer Undo. */
+    suspend fun deleteTransaction(id: Long): TransactionEntity? {
+        val existing = db.transactionDao().getById(id) ?: return null
+        db.transactionDao().deleteById(id)
+        return existing
+    }
+
+    suspend fun restoreTransaction(tx: TransactionEntity) {
+        db.transactionDao().insert(tx)
+    }
+
+    suspend fun saveWallet(
+        id: Long?,
+        name: String,
+        type: WalletType,
+        currency: CurrencyCode,
+        initialBalanceMinor: Long,
+    ) {
+        val cleanName = name.trim().take(MAX_WALLET_NAME_LENGTH)
+        require(cleanName.isNotEmpty()) { "wallet name required" }
+        require(initialBalanceMinor >= 0) { "initial balance cannot be negative" }
+        val dao = db.walletDao()
+        if (id == null) {
+            val order = dao.nextSortOrder()
+            dao.insert(
+                WalletEntity(
+                    customName = cleanName,
+                    type = type,
+                    currency = currency,
+                    initialBalanceMinor = initialBalanceMinor,
+                    colorIndex = order % 6,
+                    sortOrder = order,
+                )
+            )
+        } else {
+            val existing = requireNotNull(dao.getById(id)) { "unknown wallet" }
+            // Changing currency after transactions exist would silently corrupt balances,
+            // so currency is only editable while the wallet has no transactions.
+            if (existing.currency != currency) {
+                require(db.transactionDao().countForWallet(id) == 0) { "currency locked" }
+            }
+            dao.update(
+                existing.copy(
+                    customName = cleanName,
+                    type = type,
+                    currency = currency,
+                    initialBalanceMinor = initialBalanceMinor,
+                )
+            )
+        }
+    }
+
+    suspend fun archiveWallet(id: Long) {
+        val dao = db.walletDao()
+        val existing = dao.getById(id) ?: return
+        dao.update(existing.copy(archived = true))
+    }
+
+    companion object {
+        const val MAX_NOTE_LENGTH = 200
+        const val MAX_WALLET_NAME_LENGTH = 40
+    }
+}

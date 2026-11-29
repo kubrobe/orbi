@@ -1,0 +1,421 @@
+package com.kubrobe.orbi.ui.add
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Backspace
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.kubrobe.orbi.R
+import com.kubrobe.orbi.data.db.CategoryEntity
+import com.kubrobe.orbi.data.db.TxType
+import com.kubrobe.orbi.domain.CurrencyCode
+import com.kubrobe.orbi.domain.Money
+import com.kubrobe.orbi.ui.AppViewModelProvider
+import com.kubrobe.orbi.ui.components.GlassChip
+import com.kubrobe.orbi.ui.components.IconBadge
+import com.kubrobe.orbi.ui.components.categoryIcon
+import com.kubrobe.orbi.ui.components.categoryName
+import com.kubrobe.orbi.ui.components.dayLabel
+import com.kubrobe.orbi.ui.components.money
+import com.kubrobe.orbi.ui.components.walletIcon
+import com.kubrobe.orbi.ui.components.walletName
+import com.kubrobe.orbi.ui.theme.GlassCard
+import com.kubrobe.orbi.ui.theme.GlassShapeSmall
+import com.kubrobe.orbi.ui.theme.LocalGlass
+import com.kubrobe.orbi.ui.theme.accentFor
+import com.kubrobe.orbi.ui.theme.tabular
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+
+@Composable
+fun AddTransactionScreen(
+    onBack: () -> Unit,
+    onSaved: (TxType) -> Unit,
+    viewModel: AddTransactionViewModel = viewModel(factory = AppViewModelProvider.Factory),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val form = state.form
+    val g = LocalGlass.current
+    val haptics = LocalHapticFeedback.current
+    val currentOnSaved by rememberUpdatedState(onSaved)
+
+    LaunchedEffect(form.savedType) {
+        val saved = form.savedType ?: return@LaunchedEffect
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        currentOnSaved(saved)
+    }
+
+    var showDatePicker by rememberSaveable { mutableStateOf(false) }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .imePadding(),
+    ) {
+        // Top bar
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back), tint = g.textPrimary)
+            }
+            Crossfade(targetState = form.type, label = "title") { type ->
+                Text(
+                    stringResource(if (type == TxType.EXPENSE) R.string.add_title_expense else R.string.add_title_topup),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = g.textPrimary,
+                )
+            }
+        }
+
+        // Scrollable middle: type, amount, wallet, category, note, date
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GlassChip(
+                    label = stringResource(R.string.type_expense),
+                    selected = form.type == TxType.EXPENSE,
+                    onClick = { viewModel.onType(TxType.EXPENSE) },
+                )
+                GlassChip(
+                    label = stringResource(R.string.type_topup),
+                    selected = form.type == TxType.TOP_UP,
+                    onClick = { viewModel.onType(TxType.TOP_UP) },
+                )
+            }
+
+            AmountDisplay(form.amountText, state.currency, form.type)
+
+            AnimatedVisibility(visible = form.error != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+                Text(
+                    form.error?.let { stringResource(it) } ?: "",
+                    color = g.expense,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+
+            Text(stringResource(R.string.field_wallet), style = MaterialTheme.typography.labelLarge, color = g.textSecondary)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(state.wallets, key = { it.wallet.id }) { w ->
+                    val selected = w.wallet.id == state.selectedWallet?.wallet?.id
+                    GlassChip(
+                        label = "${walletName(w.wallet)} · ${money(w.balanceMinor, w.wallet.currency)}",
+                        selected = selected,
+                        onClick = { viewModel.onWallet(w.wallet.id) },
+                        icon = walletIcon(w.wallet.type),
+                    )
+                }
+            }
+
+            AnimatedVisibility(visible = form.type == TxType.EXPENSE) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(stringResource(R.string.field_category), style = MaterialTheme.typography.labelLarge, color = g.textSecondary)
+                    CategoryGrid(state.categories, form.categoryId, viewModel::onCategory)
+                }
+            }
+
+            OutlinedTextField(
+                value = form.note,
+                onValueChange = viewModel::onNote,
+                label = { Text(stringResource(R.string.field_note)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                shape = GlassShapeSmall,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = g.accent,
+                    unfocusedBorderColor = g.glassBorderTop,
+                    focusedLabelColor = g.accent,
+                    unfocusedLabelColor = g.textSecondary,
+                    focusedTextColor = g.textPrimary,
+                    unfocusedTextColor = g.textPrimary,
+                    cursorColor = g.accent,
+                    focusedContainerColor = g.glassFillTop,
+                    unfocusedContainerColor = g.glassFillBottom,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            GlassChip(
+                label = "${stringResource(R.string.field_date)}: ${dayLabel(form.date)}",
+                selected = false,
+                onClick = { showDatePicker = true },
+                icon = Icons.Rounded.CalendarMonth,
+            )
+            Spacer(Modifier.height(4.dp))
+        }
+
+        // Fixed bottom: keypad + save
+        Keypad(
+            allowDecimal = state.currency.decimals > 0,
+            onKey = { key ->
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                viewModel.onKey(key)
+            },
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        SaveButton(
+            saving = form.saving,
+            onClick = viewModel::save,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        )
+    }
+
+    if (showDatePicker) {
+        DateDialog(
+            initial = form.date,
+            onDismiss = { showDatePicker = false },
+            onPicked = {
+                viewModel.onDate(it)
+                showDatePicker = false
+            },
+        )
+    }
+}
+
+@Composable
+private fun AmountDisplay(amountText: String, currency: CurrencyCode, type: TxType) {
+    val g = LocalGlass.current
+    val shown = Money.formatInput(amountText, currency)
+    val suffix = when (currency) {
+        CurrencyCode.UZS -> stringResource(R.string.currency_uzs)
+        else -> currency.symbol
+    }
+    val sign = if (type == TxType.EXPENSE) "−" else "+"
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = if (currency == CurrencyCode.UZS) "$sign$shown" else "$sign$suffix$shown",
+            style = MaterialTheme.typography.displayMedium.tabular(),
+            color = if (amountText.isEmpty()) g.textSecondary else g.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        if (currency == CurrencyCode.UZS) {
+            Text(suffix, style = MaterialTheme.typography.titleMedium, color = g.textSecondary)
+        }
+    }
+}
+
+@Composable
+private fun CategoryGrid(categories: List<CategoryEntity>, selectedId: Long?, onSelect: (Long) -> Unit) {
+    // A simple 4-column grid built from Rows (the parent already scrolls, so no lazy grid inside it).
+    val rows = categories.chunked(4)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        rows.forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { category ->
+                    CategoryCell(category, selected = category.id == selectedId, onClick = { onSelect(category.id) }, modifier = Modifier.weight(1f))
+                }
+                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryCell(category: CategoryEntity, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val g = LocalGlass.current
+    val tint = accentFor(category.colorIndex)
+    val shape = RoundedCornerShape(18.dp)
+    val name = categoryName(category)
+    val isSelected = selected
+    Column(
+        modifier
+            .clip(shape)
+            .background(if (isSelected) tint.copy(alpha = 0.22f) else g.glassFillBottom)
+            .border(if (isSelected) 2.dp else 1.dp, if (isSelected) tint else g.glassBorderBottom, shape)
+            .semantics { this.selected = isSelected }
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .padding(vertical = 10.dp, horizontal = 4.dp)
+            .heightIn(min = 72.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        IconBadge(categoryIcon(category.iconKey), tint, size = 36.dp)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            name,
+            style = MaterialTheme.typography.labelSmall,
+            color = g.textPrimary,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun Keypad(allowDecimal: Boolean, onKey: (Char) -> Unit, modifier: Modifier = Modifier) {
+    val keys = listOf(
+        listOf('1', '2', '3'),
+        listOf('4', '5', '6'),
+        listOf('7', '8', '9'),
+        listOf(if (allowDecimal) '.' else ' ', '0', '⌫'),
+    )
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        keys.forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { key ->
+                    if (key == ' ') {
+                        Spacer(Modifier.weight(1f).height(52.dp))
+                    } else {
+                        KeypadKey(key, onKey, Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun KeypadKey(key: Char, onKey: (Char) -> Unit, modifier: Modifier = Modifier) {
+    val g = LocalGlass.current
+    val description = when (key) {
+        '⌫' -> stringResource(R.string.keypad_delete)
+        '.' -> stringResource(R.string.keypad_decimal)
+        else -> key.toString()
+    }
+    GlassCard(
+        modifier = modifier.height(52.dp).semantics { contentDescription = description },
+        shape = GlassShapeSmall,
+        onClick = { onKey(key) },
+    ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            if (key == '⌫') {
+                Icon(Icons.AutoMirrored.Rounded.Backspace, contentDescription = null, tint = g.textPrimary)
+            } else {
+                Text(key.toString(), style = MaterialTheme.typography.titleLarge.tabular(), color = g.textPrimary)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SaveButton(saving: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val g = LocalGlass.current
+    val shape = RoundedCornerShape(50)
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clip(shape)
+            .background(g.accent)
+            .clickable(enabled = !saving, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 24.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (saving) {
+            CircularProgressIndicator(color = g.onAccent, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
+        } else {
+            Icon(Icons.Rounded.Check, contentDescription = null, tint = g.onAccent)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.action_save), style = MaterialTheme.typography.titleMedium, color = g.onAccent)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DateDialog(initial: LocalDate, onDismiss: () -> Unit, onPicked: (LocalDate) -> Unit) {
+    // DatePicker works in UTC millis; convert carefully so the chosen day never shifts.
+    val todayUtcEnd = remember { LocalDate.now().plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() }
+    val state = rememberDatePickerState(
+        initialSelectedDateMillis = initial.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis < todayUtcEnd
+        },
+    )
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = {
+                val millis = state.selectedDateMillis
+                if (millis != null) onPicked(Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()) else onDismiss()
+            }) { Text(stringResource(R.string.action_save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    ) {
+        DatePicker(state = state)
+    }
+}

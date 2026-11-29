@@ -1,0 +1,137 @@
+package com.kubrobe.orbi.ui.add
+
+import androidx.annotation.StringRes
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.kubrobe.orbi.R
+import com.kubrobe.orbi.data.OrbiRepository
+import com.kubrobe.orbi.data.db.CategoryEntity
+import com.kubrobe.orbi.data.db.TxType
+import com.kubrobe.orbi.data.db.WalletWithBalance
+import com.kubrobe.orbi.domain.CurrencyCode
+import com.kubrobe.orbi.domain.Money
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+
+data class AddForm(
+    val type: TxType = TxType.EXPENSE,
+    val amountText: String = "",
+    val walletId: Long? = null,
+    val categoryId: Long? = null,
+    val note: String = "",
+    val date: LocalDate = LocalDate.now(),
+    @StringRes val error: Int? = null,
+    val saving: Boolean = false,
+    /** Set once the row is stored; the screen then closes itself. */
+    val savedType: TxType? = null,
+)
+
+data class AddUiState(
+    val form: AddForm = AddForm(),
+    val wallets: List<WalletWithBalance> = emptyList(),
+    val categories: List<CategoryEntity> = emptyList(),
+) {
+    val selectedWallet: WalletWithBalance? = wallets.firstOrNull { it.wallet.id == form.walletId } ?: wallets.firstOrNull()
+    val currency: CurrencyCode = selectedWallet?.wallet?.currency ?: CurrencyCode.UZS
+}
+
+class AddTransactionViewModel(
+    savedStateHandle: SavedStateHandle,
+    private val repository: OrbiRepository,
+) : ViewModel() {
+
+    private val initialType: TxType = savedStateHandle.get<String>(ARG_TYPE)
+        ?.let { raw -> TxType.entries.firstOrNull { it.name == raw } }
+        ?: TxType.EXPENSE
+
+    private val form = MutableStateFlow(AddForm(type = initialType))
+
+    val uiState: StateFlow<AddUiState> = combine(
+        form.asStateFlow(),
+        repository.walletsWithBalance,
+        repository.activeCategories,
+    ) { f, wallets, categories ->
+        AddUiState(form = f, wallets = wallets, categories = categories)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AddUiState(form = AddForm(type = initialType)))
+
+    fun onType(type: TxType) = form.update { it.copy(type = type, error = null) }
+
+    fun onKey(key: Char) {
+        val currency = uiState.value.currency
+        form.update { it.copy(amountText = Money.applyKey(it.amountText, key, currency), error = null) }
+    }
+
+    fun onWallet(id: Long) {
+        val newCurrency = uiState.value.wallets.firstOrNull { it.wallet.id == id }?.wallet?.currency ?: return
+        form.update { f ->
+            // Drop decimals that the new wallet's currency doesn't allow (USD → UZS).
+            val text = if (newCurrency.decimals == 0) f.amountText.substringBefore('.') else f.amountText
+            f.copy(walletId = id, amountText = text, error = null)
+        }
+    }
+
+    fun onCategory(id: Long) = form.update { it.copy(categoryId = id, error = null) }
+
+    fun onNote(note: String) = form.update { it.copy(note = note.take(OrbiRepository.MAX_NOTE_LENGTH)) }
+
+    fun onDate(date: LocalDate) {
+        // Future dates are not allowed: an expense hasn't happened yet.
+        val safe = if (date.isAfter(LocalDate.now())) LocalDate.now() else date
+        form.update { it.copy(date = safe) }
+    }
+
+    fun save() {
+        val state = uiState.value
+        val f = state.form
+        if (f.saving) return
+        val wallet = state.selectedWallet ?: return
+        val amount = Money.parseInput(f.amountText, wallet.wallet.currency)
+        val error = when {
+            amount == null && f.amountText.isNotEmpty() -> R.string.error_amount_too_big
+            amount == null || amount <= 0L -> R.string.error_amount
+            f.type == TxType.EXPENSE && f.categoryId == null -> R.string.error_category
+            else -> null
+        }
+        if (error != null) {
+            form.update { it.copy(error = error) }
+            return
+        }
+        form.update { it.copy(saving = true) }
+        viewModelScope.launch {
+            val zone = ZoneId.systemDefault()
+            val occurredAt = if (f.date == LocalDate.now()) {
+                System.currentTimeMillis()
+            } else {
+                f.date.atTime(LocalTime.NOON).atZone(zone).toInstant().toEpochMilli()
+            }
+            runCatching {
+                repository.addTransaction(
+                    walletId = wallet.wallet.id,
+                    categoryId = f.categoryId,
+                    type = f.type,
+                    amountMinor = amount!!,
+                    note = f.note,
+                    occurredAt = occurredAt,
+                )
+            }.onSuccess {
+                form.update { it.copy(saving = false, savedType = f.type) }
+            }.onFailure {
+                form.update { it.copy(saving = false, error = R.string.error_amount) }
+            }
+        }
+    }
+
+    companion object {
+        const val ARG_TYPE = "type"
+    }
+}

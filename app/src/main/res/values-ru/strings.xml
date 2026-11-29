@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_home">Главная</string>
+    <string name="nav_history">История</string>
+    <string name="nav_stats">Статистика</string>
+    <string name="nav_wallets">Кошельки</string>
+    <string name="nav_settings">Настройки</string>
+
+    <string name="home_greeting_morning">Доброе утро</string>
+    <string name="home_greeting_afternoon">Добрый день</string>
+    <string name="home_greeting_evening">Добрый вечер</string>
+    <string name="home_total_balance">Общий баланс</string>
+    <string name="home_other_currencies">В других валютах</string>
+    <string name="home_spent_today">Потрачено сегодня</string>
+    <string name="home_recent">Недавние</string>
+    <string name="home_see_all">Все</string>
+    <string name="home_empty_title">Пока нет операций</string>
+    <string name="home_empty_body">Нажмите +, чтобы добавить первый расход.</string>
+    <string name="home_setup_title">Укажите начальные балансы</string>
+    <string name="home_setup_body">Введите, сколько денег сейчас в каждом кошельке, чтобы балансы были верными с первого дня.</string>
+    <string name="home_setup_action">Настроить</string>
+    <string name="home_add_expense">Добавить расход</string>
+    <string name="home_top_up">Пополнить</string>
+
+    <string name="add_title_expense">Новый расход</string>
+    <string name="add_title_topup">Пополнение кошелька</string>
+    <string name="type_expense">Расход</string>
+    <string name="type_topup">Пополнение</string>
+    <string name="field_wallet">Кошелёк</string>
+    <string name="field_category">Категория</string>
+    <string name="field_note">Заметка (необязательно)</string>
+    <string name="field_date">Дата</string>
+    <string name="error_amount">Введите сумму больше нуля.</string>
+    <string name="error_amount_too_big">Слишком большая сумма.</string>
+    <string name="error_category">Выберите категорию.</string>
+    <string name="saved_expense">Расход сохранён</string>
+    <string name="saved_topup">Кошелёк пополнен</string>
+    <string name="keypad_delete">Удалить последнюю цифру</string>
+    <string name="keypad_decimal">Десятичная точка</string>
+
+    <string name="date_today">Сегодня</string>
+    <string name="date_yesterday">Вчера</string>
+
+    <string name="history_title">История</string>
+    <string name="history_empty_title">Здесь пока пусто</string>
+    <string name="history_empty_body">Ваши расходы и пополнения появятся здесь, сгруппированные по дням.</string>
+    <string name="history_deleted">Операция удалена</string>
+    <string name="delete_confirm_title">Удалить эту операцию?</string>
+    <string name="delete_confirm_body">Баланс кошелька вернётся к прежнему.</string>
+    <string name="history_hint_long_press">Удерживайте операцию, чтобы удалить её.</string>
+
+    <string name="wallets_title">Кошельки</string>
+    <string name="wallets_add">Добавить кошелёк</string>
+    <string name="wallet_edit">Изменить кошелёк</string>
+    <string name="wallet_new">Новый кошелёк</string>
+    <string name="wallet_name">Название</string>
+    <string name="wallet_type">Тип</string>
+    <string name="wallet_currency">Валюта</string>
+    <string name="wallet_initial">Начальный баланс</string>
+    <string name="wallet_initial_help">Сколько денег было в кошельке до начала использования Orbi.</string>
+    <string name="wallet_current">Текущий баланс</string>
+    <string name="wallet_type_cash">Наличные</string>
+    <string name="wallet_type_card">Карта</string>
+    <string name="wallet_type_ewallet">Электронный кошелёк</string>
+    <string name="wallet_archive">Архивировать кошелёк</string>
+    <string name="wallet_archive_body">Кошелёк скроется, но история сохранится.</string>
+    <string name="error_wallet_name">Дайте кошельку название.</string>
+    <string name="seed_wallet_cash">Наличные</string>
+    <string name="seed_wallet_card">Humo / Uzcard</string>
+    <string name="seed_wallet_ewallet">Payme / Click</string>
+
+    <string name="stats_title">Статистика</string>
+    <string name="stats_soon_title">Графики появятся на 2-й день</string>
+    <string name="stats_soon_body">Расходы по категориям, тренды, бюджет и сколько можно потратить сегодня.</string>
+
+    <string name="settings_title">Настройки</string>
+    <string name="settings_language">Язык</string>
+    <string name="settings_theme">Тема</string>
+    <string name="settings_about">О приложении</string>
+    <string name="settings_version">Версия %1$s</string>
+    <string name="settings_privacy">Ваши данные остаются на этом телефоне. Ничего не загружается.</string>
+    <string name="lang_system">Как в системе</string>
+    <string name="theme_system">Как в системе</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
+
+    <string name="cat_food">Еда и кафе</string>
+    <string name="cat_transport">Транспорт</string>
+    <string name="cat_dorm">Общежитие и счета</string>
+    <string name="cat_gym">Спортзал и спорт</string>
+    <string name="cat_shopping">Покупки</string>
+    <string name="cat_health">Здоровье</string>
+    <string name="cat_education">Учёба</string>
+    <string name="cat_fun">Развлечения</string>
+    <string name="cat_phone">Телефон и интернет</string>
+    <string name="cat_gifts">Подарки</string>
+    <string name="cat_other">Другое</string>
+    <string name="topup_label">Пополнение</string>
+
+    <string name="currency_uzs">сум</string>
+
+    <string name="action_save">Сохранить</string>
+    <string name="action_cancel">Отмена</string>
+    <string name="action_delete">Удалить</string>
+    <string name="action_undo">Отменить</string>
+    <string name="action_close">Закрыть</string>
+    <string name="action_back">Назад</string>
+    <string name="cd_add_transaction">Добавить операцию</string>
+</resources>

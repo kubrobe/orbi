@@ -1,0 +1,227 @@
+package com.kubrobe.orbi.ui.components
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.kubrobe.orbi.R
+import com.kubrobe.orbi.data.db.CategoryEntity
+import com.kubrobe.orbi.data.db.TransactionEntity
+import com.kubrobe.orbi.data.db.TxType
+import com.kubrobe.orbi.data.db.WalletEntity
+import com.kubrobe.orbi.ui.theme.GlassCard
+import com.kubrobe.orbi.ui.theme.GlassShapeSmall
+import com.kubrobe.orbi.ui.theme.LocalGlass
+import com.kubrobe.orbi.ui.theme.accentFor
+import com.kubrobe.orbi.ui.theme.tabular
+
+/** Colored round badge with an icon. Decorative: the row next to it carries the text. */
+@Composable
+fun IconBadge(icon: ImageVector, tint: Color, size: Dp = 44.dp, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(tint.copy(alpha = 0.18f))
+            .border(1.dp, tint.copy(alpha = 0.35f), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.5f))
+    }
+}
+
+@Composable
+fun SectionHeader(title: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
+    Row(
+        modifier.fillMaxWidth().padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleMedium,
+            color = LocalGlass.current.textPrimary,
+            modifier = Modifier.weight(1f),
+        )
+        action?.invoke()
+    }
+}
+
+/** One transaction line: badge, category/wallet, amount (red for expense, green for top-up). */
+@Composable
+fun TransactionRow(
+    tx: TransactionEntity,
+    category: CategoryEntity?,
+    wallet: WalletEntity?,
+    modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
+) {
+    val g = LocalGlass.current
+    val isExpense = tx.type == TxType.EXPENSE
+    val title = when {
+        !isExpense -> stringResource(R.string.topup_label)
+        category != null -> categoryName(category)
+        else -> stringResource(R.string.cat_other)
+    }
+    val subtitle = buildString {
+        if (wallet != null) append(walletName(wallet))
+        val note = tx.note
+        if (!note.isNullOrBlank()) {
+            if (isNotEmpty()) append(" · ")
+            append(note)
+        }
+    }
+    val icon = if (isExpense) categoryIcon(category?.iconKey ?: "other") else Icons.Rounded.ArrowDownward
+    val tint = if (isExpense) accentFor(category?.colorIndex ?: 10) else g.income
+
+    GlassCard(
+        modifier = modifier.fillMaxWidth(),
+        shape = GlassShapeSmall,
+        onClick = if (onLongClick != null) ({}) else null,
+        onLongClick = onLongClick,
+    ) {
+        Row(
+            Modifier.padding(horizontal = 14.dp, vertical = 12.dp).heightIn(min = 48.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconBadge(icon, tint)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = g.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (subtitle.isNotEmpty()) {
+                    Text(
+                        subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = g.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Spacer(Modifier.width(8.dp))
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    money(if (isExpense) -tx.amountMinor else tx.amountMinor, tx.currency, signed = true),
+                    style = MaterialTheme.typography.titleSmall.tabular(),
+                    color = if (isExpense) g.textPrimary else g.income,
+                    maxLines = 1,
+                )
+                Text(
+                    timeLabel(tx.occurredAt),
+                    style = MaterialTheme.typography.labelSmall.tabular(),
+                    color = g.textSecondary,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun EmptyState(icon: ImageVector, title: String, body: String, modifier: Modifier = Modifier) {
+    val g = LocalGlass.current
+    GlassCard(modifier.fillMaxWidth()) {
+        Column(
+            Modifier.fillMaxWidth().padding(28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            IconBadge(icon, g.accent, size = 56.dp)
+            Spacer(Modifier.height(14.dp))
+            Text(title, style = MaterialTheme.typography.titleMedium, color = g.textPrimary)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                body,
+                style = MaterialTheme.typography.bodyMedium,
+                color = g.textSecondary,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+        }
+    }
+}
+
+/** Selectable glass pill (wallet picker, type toggle, theme picker). 48dp tall touch target. */
+@Composable
+fun GlassChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+) {
+    val g = LocalGlass.current
+    val bg by animateColorAsState(if (selected) g.accent else Color.Transparent, label = "chipBg")
+    val fg by animateColorAsState(if (selected) g.onAccent else g.textPrimary, label = "chipFg")
+    val shape = RoundedCornerShape(50)
+    val isSelected = selected
+    Row(
+        modifier
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .background(if (isSelected) bg else g.glassFillTop)
+            .border(1.dp, if (isSelected) bg else g.glassBorderTop, shape)
+            .semantics { this.selected = isSelected }
+            .clickable(role = Role.Tab, onClick = onClick)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(label, style = MaterialTheme.typography.labelLarge, color = fg, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+fun ScreenTitle(title: String, modifier: Modifier = Modifier, trailing: (@Composable () -> Unit)? = null) {
+    Row(
+        modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            title,
+            style = MaterialTheme.typography.headlineMedium,
+            color = LocalGlass.current.textPrimary,
+            modifier = Modifier.weight(1f),
+        )
+        trailing?.invoke()
+    }
+}
