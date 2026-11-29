@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -43,6 +44,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.ui.graphics.graphicsLayer
 import com.kubrobe.orbi.ui.components.rememberHaptics
+import com.kubrobe.orbi.ui.components.SparkBurst
 import com.kubrobe.orbi.ui.theme.LocalReducedMotion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -136,13 +138,13 @@ fun GoalsScreen(
                 )
             }
         }
-        items(state.goals, key = { it.goal.goal.id }) { item ->
+        itemsIndexed(state.goals, key = { _, it -> it.goal.goal.id }) { index, item ->
             GoalCard(
                 item = item,
                 onAdd = { movingGoalId = item.goal.goal.id; moveKind = MoveKind.ADD },
                 onTakeOut = { movingGoalId = item.goal.goal.id; moveKind = MoveKind.TAKE_OUT },
                 onEdit = { editingId = item.goal.goal.id },
-                modifier = Modifier.animateItem(),
+                modifier = Modifier.animateItem().enterAnimation(index + 1),
             )
         }
     }
@@ -214,9 +216,11 @@ private fun GoalCard(item: GoalItem, onAdd: () -> Unit, onTakeOut: () -> Unit, o
     val reduced = LocalReducedMotion.current
     val pop = remember { Animatable(1f) }
     var wasReached by remember { mutableStateOf(item.progress.reached) }
+    var burst by remember { mutableStateOf(0) }
     LaunchedEffect(item.progress.reached) {
         if (item.progress.reached && !wasReached) {
             haptics.confirm()
+            burst += 1
             if (!reduced) {
                 pop.snapTo(0.82f)
                 pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
@@ -227,6 +231,7 @@ private fun GoalCard(item: GoalItem, onAdd: () -> Unit, onTakeOut: () -> Unit, o
     GlassCard(modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
                 GoalRing(
                     fraction = item.progress.fraction,
                     color = tint,
@@ -236,6 +241,8 @@ private fun GoalCard(item: GoalItem, onAdd: () -> Unit, onTakeOut: () -> Unit, o
                     size = 64.dp,
                     modifier = Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value },
                 )
+                SparkBurst(burst, tint, Modifier.size(64.dp), reduced)
+                }
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(goal.name, style = MaterialTheme.typography.titleSmall, color = g.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)

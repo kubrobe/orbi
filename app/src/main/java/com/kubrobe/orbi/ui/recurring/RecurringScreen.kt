@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
@@ -149,13 +150,13 @@ fun RecurringScreen(
         if (state.rows.isNotEmpty()) {
             item(key = "listHeader") { SectionHeader(stringResource(R.string.recurring_scheduled)) }
         }
-        items(state.rows, key = { "rec-${it.item.id}" }) { row ->
+        itemsIndexed(state.rows, key = { _, it -> "rec-${it.item.id}" }) { index, row ->
             RecurringCard(
                 row = row,
                 wallet = state.walletsById[row.item.walletId],
                 category = row.item.categoryId?.let(state.categoriesById::get),
                 onClick = { editingId = row.item.id },
-                modifier = Modifier.animateItem(),
+                modifier = Modifier.animateItem().enterAnimation(index + 1),
             )
         }
     }

@@ -27,7 +27,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
+import com.kubrobe.orbi.ui.theme.LocalReducedMotion
 import androidx.compose.ui.unit.dp
 import com.kubrobe.orbi.R
 import com.kubrobe.orbi.security.AppLock
@@ -83,7 +92,15 @@ fun LockScreen(lock: AppLock, onNoScreenLock: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            IconBadge(Icons.Rounded.Fingerprint, g.accent, size = 88.dp)
+            // A slow breathing pulse says "waiting for you"; off when animations are off.
+            val reduced = LocalReducedMotion.current
+            val breathe by rememberInfiniteTransition(label = "lockPulse").animateFloat(
+                initialValue = 1f,
+                targetValue = if (reduced) 1f else 1.06f,
+                animationSpec = infiniteRepeatable(tween(1400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+                label = "lockPulseScale",
+            )
+            IconBadge(Icons.Rounded.Fingerprint, g.accent, size = 88.dp, modifier = Modifier.graphicsLayer { scaleX = breathe; scaleY = breathe })
             Spacer(Modifier.height(24.dp))
             Text(stringResource(R.string.lock_title), style = MaterialTheme.typography.headlineSmall, color = g.textPrimary, textAlign = TextAlign.Center)
             Spacer(Modifier.height(8.dp))

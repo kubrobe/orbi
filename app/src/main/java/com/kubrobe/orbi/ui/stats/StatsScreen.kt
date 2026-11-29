@@ -63,6 +63,8 @@ import com.kubrobe.orbi.ui.components.categoryIcon
 import com.kubrobe.orbi.ui.components.categoryName
 import com.kubrobe.orbi.ui.components.currentLocale
 import com.kubrobe.orbi.ui.components.enterAnimation
+import com.kubrobe.orbi.ui.components.animatedLong
+import com.kubrobe.orbi.ui.theme.display
 import com.kubrobe.orbi.ui.components.money
 import com.kubrobe.orbi.ui.theme.GlassCard
 import com.kubrobe.orbi.ui.theme.GlassShapeLarge
@@ -95,7 +97,7 @@ fun StatsScreen(
             GlassCard(Modifier.fillMaxWidth().enterAnimation(1), shape = GlassShapeLarge) {
                 Column(Modifier.padding(20.dp)) {
                     Text(stringResource(R.string.stats_spent), style = MaterialTheme.typography.labelLarge, color = g.textSecondary)
-                    Text(money(state.total, state.currency), style = MaterialTheme.typography.displaySmall.tabular(), color = g.textPrimary, maxLines = 1)
+                    Text(money(animatedLong(state.total), state.currency), style = MaterialTheme.typography.displaySmall.display(), color = g.textPrimary, maxLines = 1)
                     state.budget?.let {
                         Text(stringResource(R.string.stats_budget_of, money(it, state.currency)), style = MaterialTheme.typography.bodyMedium, color = g.textSecondary)
                     }
