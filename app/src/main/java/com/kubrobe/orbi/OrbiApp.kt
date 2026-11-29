@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import com.kubrobe.orbi.data.planning.ReminderNotifier
+import com.kubrobe.orbi.data.backup.BackupRepository
 import com.kubrobe.orbi.data.planning.ReminderScheduler
 
 /** Simple manual dependency container (no Hilt): fewer moving parts for a 1-week build. */
@@ -47,6 +48,7 @@ class AppContainer(app: Application) {
     val categoryBudgetRepository: CategoryBudgetRepository by lazy { CategoryBudgetRepository(database) }
     val transferRepository: TransferRepository by lazy { TransferRepository(database) }
     val debtRepository: DebtRepository by lazy { DebtRepository(database) }
+    val backupRepository: BackupRepository by lazy { BackupRepository(database, settings, receiptStore) }
 
     /** App-wide scope for small background jobs (rate refresh). Lives as long as the process. */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

@@ -20,6 +20,7 @@ import com.kubrobe.orbi.ui.wallets.WalletsViewModel
 import com.kubrobe.orbi.ui.budgets.BudgetsViewModel
 import com.kubrobe.orbi.ui.debts.DebtsViewModel
 import com.kubrobe.orbi.ui.rates.RatesViewModel
+import com.kubrobe.orbi.ui.backup.BackupViewModel
 
 object AppViewModelProvider {
     val Factory: ViewModelProvider.Factory = viewModelFactory {
@@ -36,6 +37,7 @@ object AppViewModelProvider {
         initializer { BudgetsViewModel(orbi().container.repository, orbi().container.categoryBudgetRepository, orbi().container.settings, orbi().container.rates) }
         initializer { DebtsViewModel(orbi().container.debtRepository, orbi().container.settings, orbi().container.rates) }
         initializer { RatesViewModel(orbi().container.rates) }
+        initializer { BackupViewModel(orbi(), orbi().container.backupRepository) }
         initializer { SettingsViewModel(orbi().container.settings, orbi().container.rates, orbi().container.appLock) }
         initializer { GoalsViewModel(orbi().container.goalRepository, orbi().container.repository) }
         initializer { RecurringViewModel(orbi().container.recurringRepository, orbi().container.repository) }

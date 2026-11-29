@@ -116,6 +116,7 @@ import com.kubrobe.orbi.ui.goals.GoalsScreen
 import com.kubrobe.orbi.ui.budgets.BudgetsScreen
 import com.kubrobe.orbi.ui.debts.DebtsScreen
 import com.kubrobe.orbi.ui.rates.RatesScreen
+import com.kubrobe.orbi.ui.backup.BackupScreen
 import com.kubrobe.orbi.ui.review.ReviewScreen
 import com.kubrobe.orbi.ui.add.AddTransactionViewModel
 import com.kubrobe.orbi.ui.history.HistoryScreen
@@ -145,6 +146,7 @@ sealed class Route(val route: String) {
     data object Budgets : Route("budgets")
     data object Debts : Route("debts")
     data object Rates : Route("rates")
+    data object Backup : Route("backup")
     data object Add : Route("add?${AddTransactionViewModel.ARG_TYPE}={${AddTransactionViewModel.ARG_TYPE}}&${AddTransactionViewModel.ARG_WALLET}={${AddTransactionViewModel.ARG_WALLET}}") {
         fun create(type: TxType, walletId: Long? = null) =
             "add?${AddTransactionViewModel.ARG_TYPE}=${type.name}&${AddTransactionViewModel.ARG_WALLET}=${walletId ?: -1L}"
@@ -250,6 +252,7 @@ fun OrbiAppUi(
                         onOpenCapture = { nav.navigate(Route.Capture.route) },
                         onOpenImport = { nav.navigate(Route.Import.route) },
                         onOpenRecurring = { nav.navigate(Route.Recurring.route) },
+                        onOpenBackup = { nav.navigate(Route.Backup.route) },
                     )
                 }
                 // Detail screens slide in from the right (forward) and back out to the right.
@@ -271,6 +274,9 @@ fun OrbiAppUi(
                 }
                 composable(Route.Debts.route, enterTransition = forwardIn, popExitTransition = backOut) {
                     DebtsScreen(detailPadding, onBack = { nav.popBackStack() })
+                }
+                composable(Route.Backup.route, enterTransition = forwardIn, popExitTransition = backOut) {
+                    BackupScreen(detailPadding, onBack = { nav.popBackStack() })
                 }
                 composable(Route.Rates.route, enterTransition = forwardIn, popExitTransition = backOut) {
                     RatesScreen(detailPadding, onBack = { nav.popBackStack() })

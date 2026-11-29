@@ -1,12 +1,33 @@
 package com.kubrobe.orbi.ui.history
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import com.kubrobe.orbi.data.db.TxType
+import com.kubrobe.orbi.domain.Money
+import com.kubrobe.orbi.ui.components.OrbiDateDialog
+import com.kubrobe.orbi.ui.components.categoryName
+import com.kubrobe.orbi.ui.components.dateLabel
+import com.kubrobe.orbi.ui.components.walletName
+import java.time.LocalDate
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
@@ -53,6 +74,26 @@ fun HistoryScreen(
     var pendingDeleteId by rememberSaveable { mutableStateOf<Long?>(null) }
     var viewingReceipt by rememberSaveable { mutableStateOf<String?>(null) }
 
+    val uzsLabel = stringResource(R.string.currency_uzs)
+    val filter by viewModel.filter.collectAsStateWithLifecycle()
+    val categoryTexts = state.categoriesById.mapValues { (_, c) -> categoryName(c) }
+    val shownDays = remember(state.days, filter, categoryTexts) {
+        if (!filter.isActive) state.days
+        else state.days.mapNotNull { day ->
+            val kept = day.items.filter { filter.matches(it, categoryTexts[it.categoryId]) }
+            if (kept.isEmpty()) null else day.withItems(kept)
+        }
+    }
+    val shownCount = shownDays.sumOf { it.items.size }
+    val spentByCurrency = remember(shownDays) {
+        shownDays.flatMap { it.items }.filter { it.type == TxType.EXPENSE }
+            .groupBy { it.currency }.mapValues { (_, l) -> l.sumOf { it.amountMinor } }
+    }
+    // money() is composable, so resolve the text here and not inside the lazy list scope.
+    val spentText = spentByCurrency.entries.joinToString(" · ") { (c, v) -> Money.format(v, c, uzsLabel) }
+    var pickingFrom by rememberSaveable { mutableStateOf(false) }
+    var pickingTo by rememberSaveable { mutableStateOf(false) }
+
     val deletedMessage = stringResource(R.string.history_deleted)
     val undoLabel = stringResource(R.string.action_undo)
 
@@ -62,6 +103,29 @@ fun HistoryScreen(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item(key = "title") { ScreenTitle(stringResource(R.string.history_title)) }
+        if (state.days.isNotEmpty()) {
+            item(key = "filters") {
+                HistoryFilters(
+                    filter = filter,
+                    state = state,
+                    categoryTexts = categoryTexts,
+                    onChange = viewModel::updateFilter,
+                    onClear = viewModel::clearFilter,
+                    onPickFrom = { pickingFrom = true },
+                    onPickTo = { pickingTo = true },
+                )
+            }
+            if (filter.isActive) {
+                item(key = "summary") {
+                    Text(
+                        if (shownCount == 0) stringResource(R.string.history_no_results)
+                        else stringResource(R.string.history_results_summary, shownCount) + if (spentText.isNotEmpty()) " · " + stringResource(R.string.history_results_spent, spentText) else "",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = g.textSecondary,
+                    )
+                }
+            }
+        }
         if (state.loaded && state.days.isEmpty()) {
             item(key = "empty") {
                 EmptyState(
@@ -71,12 +135,12 @@ fun HistoryScreen(
                     modifier = Modifier.enterAnimation(1),
                 )
             }
-        } else if (state.days.isNotEmpty()) {
+        } else if (state.days.isNotEmpty() && !filter.isActive) {
             item(key = "hint") {
                 Text(stringResource(R.string.history_hint_long_press), style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
             }
         }
-        state.days.forEach { day ->
+        shownDays.forEach { day ->
             item(key = "day-${day.date}") {
                 Row(
                     Modifier.fillMaxWidth().padding(top = 10.dp, start = 4.dp, end = 4.dp).animateItem(),
@@ -104,6 +168,21 @@ fun HistoryScreen(
                 )
             }
         }
+    }
+
+    if (pickingFrom) {
+        OrbiDateDialog(
+            initial = filter.from ?: filter.to ?: LocalDate.now(), min = null, max = filter.to,
+            onDismiss = { pickingFrom = false },
+            onPicked = { d -> pickingFrom = false; viewModel.updateFilter { it.copy(from = d) } },
+        )
+    }
+    if (pickingTo) {
+        OrbiDateDialog(
+            initial = filter.to ?: filter.from ?: LocalDate.now(), min = filter.from, max = null,
+            onDismiss = { pickingTo = false },
+            onPicked = { d -> pickingTo = false; viewModel.updateFilter { it.copy(to = d) } },
+        )
     }
 
     viewingReceipt?.let { name ->
@@ -134,5 +213,117 @@ fun HistoryScreen(
                 TextButton(onClick = { pendingDeleteId = null }) { Text(stringResource(R.string.action_cancel)) }
             },
         )
+    }
+}
+
+
+/** Search box plus a row of filter chips. Every chip toggles; the last chip clears everything. */
+@Composable
+private fun HistoryFilters(
+    filter: com.kubrobe.orbi.domain.HistoryFilter,
+    state: HistoryUiState,
+    categoryTexts: Map<Long, String>,
+    onChange: ((com.kubrobe.orbi.domain.HistoryFilter) -> com.kubrobe.orbi.domain.HistoryFilter) -> Unit,
+    onClear: () -> Unit,
+    onPickFrom: () -> Unit,
+    onPickTo: () -> Unit,
+) {
+    val walletTexts = state.walletsById.mapValues { (_, w) -> walletName(w) }
+    var categoryMenu by remember { mutableStateOf(false) }
+    var walletMenu by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+            value = filter.query,
+            onValueChange = { v -> onChange { it.copy(query = v.take(60)) } },
+            placeholder = { Text(stringResource(R.string.history_search_hint)) },
+            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+            trailingIcon = {
+                if (filter.query.isNotEmpty()) {
+                    IconButton(onClick = { onChange { it.copy(query = "") } }) {
+                        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.history_filter_clear))
+                    }
+                }
+            },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            item(key = "expenses") {
+                FilterChip(
+                    selected = filter.type == TxType.EXPENSE,
+                    onClick = { onChange { it.copy(type = if (it.type == TxType.EXPENSE) null else TxType.EXPENSE) } },
+                    label = { Text(stringResource(R.string.history_filter_expenses)) },
+                )
+            }
+            item(key = "topups") {
+                FilterChip(
+                    selected = filter.type == TxType.TOP_UP,
+                    onClick = { onChange { it.copy(type = if (it.type == TxType.TOP_UP) null else TxType.TOP_UP) } },
+                    label = { Text(stringResource(R.string.history_filter_topups)) },
+                )
+            }
+            item(key = "category") {
+                Box {
+                    FilterChip(
+                        selected = filter.categoryId != null,
+                        onClick = { categoryMenu = true },
+                        label = { Text(filter.categoryId?.let(categoryTexts::get) ?: stringResource(R.string.history_filter_category)) },
+                    )
+                    DropdownMenu(expanded = categoryMenu, onDismissRequest = { categoryMenu = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.history_filter_any)) },
+                            onClick = { categoryMenu = false; onChange { it.copy(categoryId = null) } },
+                        )
+                        categoryTexts.forEach { (id, name) ->
+                            DropdownMenuItem(
+                                text = { Text(name) },
+                                onClick = { categoryMenu = false; onChange { it.copy(categoryId = id) } },
+                            )
+                        }
+                    }
+                }
+            }
+            item(key = "wallet") {
+                Box {
+                    FilterChip(
+                        selected = filter.walletId != null,
+                        onClick = { walletMenu = true },
+                        label = { Text(filter.walletId?.let { walletTexts[it] } ?: stringResource(R.string.history_filter_wallet)) },
+                    )
+                    DropdownMenu(expanded = walletMenu, onDismissRequest = { walletMenu = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.history_filter_any)) },
+                            onClick = { walletMenu = false; onChange { it.copy(walletId = null) } },
+                        )
+                        walletTexts.forEach { (id, name) ->
+                            DropdownMenuItem(
+                                text = { Text(name) },
+                                onClick = { walletMenu = false; onChange { it.copy(walletId = id) } },
+                            )
+                        }
+                    }
+                }
+            }
+            item(key = "from") {
+                FilterChip(
+                    selected = filter.from != null,
+                    onClick = onPickFrom,
+                    label = { Text(filter.from?.let { stringResource(R.string.history_filter_from_value, dateLabel(it)) } ?: stringResource(R.string.history_filter_from)) },
+                )
+            }
+            item(key = "to") {
+                FilterChip(
+                    selected = filter.to != null,
+                    onClick = onPickTo,
+                    label = { Text(filter.to?.let { stringResource(R.string.history_filter_to_value, dateLabel(it)) } ?: stringResource(R.string.history_filter_to)) },
+                )
+            }
+            if (filter.isActive) {
+                item(key = "clear") {
+                    TextButton(onClick = onClear) { Text(stringResource(R.string.history_filter_clear)) }
+                }
+            }
+        }
     }
 }

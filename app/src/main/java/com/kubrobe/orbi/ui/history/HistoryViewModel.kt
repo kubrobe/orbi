@@ -9,7 +9,11 @@ import com.kubrobe.orbi.data.db.TxType
 import com.kubrobe.orbi.data.db.WalletEntity
 import com.kubrobe.orbi.domain.CurrencyCode
 import com.kubrobe.orbi.ui.components.epochToLocalDate
+import com.kubrobe.orbi.domain.HistoryFilter
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -23,6 +27,14 @@ data class DayGroup(
     val net: Map<CurrencyCode, Long>,
 )
 
+/** Same day with a subset of [items]; the net is recomputed so it always matches what is shown. */
+fun DayGroup.withItems(items: List<TransactionEntity>): DayGroup = copy(
+    items = items,
+    net = items.groupBy { it.currency }.mapValues { (_, list) ->
+        list.sumOf { if (it.type == TxType.TOP_UP) it.amountMinor else -it.amountMinor }
+    },
+)
+
 data class HistoryUiState(
     val loaded: Boolean = false,
     val days: List<DayGroup> = emptyList(),
@@ -34,6 +46,12 @@ class HistoryViewModel(
     private val repository: OrbiRepository,
     private val receipts: com.kubrobe.orbi.data.receipts.ReceiptStore,
 ) : ViewModel() {
+
+    private val _filter = MutableStateFlow(HistoryFilter())
+    val filter: StateFlow<HistoryFilter> = _filter.asStateFlow()
+
+    fun updateFilter(change: (HistoryFilter) -> HistoryFilter) = _filter.update(change)
+    fun clearFilter() { _filter.value = HistoryFilter() }
 
     suspend fun loadReceipt(name: String): android.graphics.Bitmap? = receipts.load(name)
 

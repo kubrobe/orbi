@@ -31,6 +31,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.CurrencyExchange
@@ -100,6 +101,7 @@ fun SettingsScreen(
     onOpenCapture: () -> Unit,
     onOpenImport: () -> Unit,
     onOpenRecurring: () -> Unit,
+    onOpenBackup: () -> Unit,
     viewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -151,6 +153,10 @@ fun SettingsScreen(
 
         item(key = "recurring") {
             LinkRow(Icons.Rounded.Autorenew, stringResource(R.string.recurring_title), stringResource(R.string.settings_recurring_body), onOpenRecurring, Modifier.enterAnimation(1))
+        }
+
+        item(key = "backup") {
+            LinkRow(Icons.Rounded.Backup, stringResource(R.string.backup_title), stringResource(R.string.settings_backup_body), onOpenBackup, Modifier.enterAnimation(1))
         }
 
         item(key = "budget") {
