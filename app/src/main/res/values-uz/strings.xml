@@ -487,9 +487,6 @@
     <string name="voice_title">Ovozda ayting (summa va izoh)</string>
     <string name="voice_prompt">Ayting, masalan: “qahva 15 ming”</string>
     <string name="voice_missing">Bu telefonda ovozni aniqlash ilovasi yo‘q. Summani qo‘lda kiriting.</string>
-    <string name="voice_title">Ovozda ayting (summa va izoh)</string>
-    <string name="voice_prompt">Ayting, masalan: “qahva 15 ming”</string>
-    <string name="voice_missing">Bu telefonda ovozni aniqlash ilovasi yo‘q. Summani qo‘lda kiriting.</string>
     <string name="insight_more">%2$s bo‘yicha xarajatingiz o‘tgan haftadan %1$d%% ko‘p.</string>
     <string name="insight_less">%2$s bo‘yicha xarajatingiz o‘tgan haftadan %1$d%% kam.</string>
     <string name="weekly_total">So‘nggi 7 kunda sarflandi: %1$s</string>
