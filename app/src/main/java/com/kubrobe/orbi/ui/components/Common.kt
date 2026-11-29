@@ -198,6 +198,7 @@ fun GlassChip(
     val fg by animateColorAsState(if (selected) g.onAccent else g.textPrimary, label = "chipFg")
     val shape = RoundedCornerShape(50)
     val isSelected = selected
+    val haptics = rememberHaptics()
     Row(
         modifier
             .heightIn(min = 48.dp)
@@ -205,7 +206,7 @@ fun GlassChip(
             .background(if (isSelected) bg else g.glassFillTop)
             .border(1.dp, if (isSelected) bg else g.glassBorderTop, shape)
             .semantics { this.selected = isSelected }
-            .clickable(role = Role.Tab, onClick = onClick)
+            .clickable(role = Role.Tab, onClick = { if (!isSelected) haptics.tick(); onClick() })
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,

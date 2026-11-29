@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.kubrobe.orbi.domain.BudgetMath
 import com.kubrobe.orbi.domain.CurrencyCode
+import com.kubrobe.orbi.ui.theme.AccentTheme
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -32,6 +33,10 @@ data class AppSettings(
     val lockTimeoutSec: Int = LOCK_TIMEOUT_DEFAULT,
     /** While the lock is on, show "••••" instead of amounts on the home-screen widget. */
     val widgetHideAmounts: Boolean = false,
+    /** Accent color theme (Day 4.5 design upgrade). */
+    val accent: AccentTheme = AccentTheme.TEAL,
+    /** Light vibration on taps and confirmations. */
+    val hapticsEnabled: Boolean = true,
 ) {
     val hasBudget: Boolean get() = budgetMinor > 0L
 
@@ -61,6 +66,8 @@ class SettingsStore(private val context: Context) {
     private val lockEnabledKey = booleanPreferencesKey("lock_enabled")
     private val lockTimeoutKey = intPreferencesKey("lock_timeout_sec")
     private val widgetHideKey = booleanPreferencesKey("widget_hide_amounts")
+    private val accentKey = stringPreferencesKey("accent_theme")
+    private val hapticsKey = booleanPreferencesKey("haptics_enabled")
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { prefs ->
         AppSettings(
@@ -75,6 +82,8 @@ class SettingsStore(private val context: Context) {
             lockTimeoutSec = (prefs[lockTimeoutKey] ?: AppSettings.LOCK_TIMEOUT_DEFAULT)
                 .takeIf { it in AppSettings.LOCK_TIMEOUTS } ?: AppSettings.LOCK_TIMEOUT_DEFAULT,
             widgetHideAmounts = prefs[widgetHideKey] ?: false,
+            accent = enumOr(prefs[accentKey], AccentTheme.TEAL),
+            hapticsEnabled = prefs[hapticsKey] ?: true,
         )
     }
 
@@ -115,6 +124,14 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setWidgetHideAmounts(hide: Boolean) {
         context.dataStore.edit { it[widgetHideKey] = hide }
+    }
+
+    suspend fun setAccent(accent: AccentTheme) {
+        context.dataStore.edit { it[accentKey] = accent.name }
+    }
+
+    suspend fun setHapticsEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[hapticsKey] = enabled }
     }
 }
 

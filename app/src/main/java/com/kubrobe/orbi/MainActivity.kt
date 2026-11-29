@@ -62,7 +62,7 @@ class MainActivity : AppCompatActivity() {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
-            OrbiTheme(darkTheme = dark) {
+            OrbiTheme(darkTheme = dark, accent = settings.accent, haptics = settings.hapticsEnabled) {
                 when (lockState) {
                     // Settings not read yet: plain background, never a flash of balances.
                     LockState.CHECKING -> OrbiBackground {}

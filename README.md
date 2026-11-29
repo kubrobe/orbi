@@ -19,4 +19,4 @@ Kotlin · Jetpack Compose (Material 3) · Room · DataStore · Navigation Compos
 2. Connect an Android phone (8.0+) with USB debugging on.
 3. Press Run.
 
-Design rules: [design-system/MASTER.md](design-system/MASTER.md). Font: Plus Jakarta Sans (SIL Open Font License).
+Design rules: [design-system/MASTER.md](design-system/MASTER.md). Fonts: Plus Jakarta Sans and Space Grotesk (SIL Open Font License).

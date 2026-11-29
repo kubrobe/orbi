@@ -377,4 +377,12 @@
     <string name="widget_name">Orbi balances</string>
     <string name="widget_description">Wallet balances, safe to spend today and a quick + Expense button</string>
     <string name="widget_over_by">Over by %1$s</string>
+    <string name="settings_accent">Accent color</string>
+    <string name="accent_teal">Teal</string>
+    <string name="accent_violet">Violet</string>
+    <string name="accent_lime">Lime</string>
+    <string name="accent_graphite">Graphite</string>
+    <string name="settings_haptics">Vibration</string>
+    <string name="settings_haptics_title">Vibration feedback</string>
+    <string name="settings_haptics_body">A light tap on the keypad, when you save and when you reach a goal.</string>
 </resources>

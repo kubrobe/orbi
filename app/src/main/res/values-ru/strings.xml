@@ -371,4 +371,12 @@
     <string name="widget_name">Балансы Orbi</string>
     <string name="widget_description">Балансы кошельков, сколько можно потратить сегодня и кнопка + Расход</string>
     <string name="widget_over_by">Превышено на %1$s</string>
+    <string name="settings_accent">Акцентный цвет</string>
+    <string name="accent_teal">Бирюзовый</string>
+    <string name="accent_violet">Фиолетовый</string>
+    <string name="accent_lime">Лайм</string>
+    <string name="accent_graphite">Графит</string>
+    <string name="settings_haptics">Вибрация</string>
+    <string name="settings_haptics_title">Вибро-отклик</string>
+    <string name="settings_haptics_body">Лёгкий отклик на клавиатуре, при сохранении и при достижении цели.</string>
 </resources>
