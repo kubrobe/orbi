@@ -35,7 +35,7 @@ data class AppSettings(
     /** While the lock is on, show "••••" instead of amounts on the home-screen widget. */
     val widgetHideAmounts: Boolean = false,
     /** Accent color theme (Day 4.5 design upgrade). */
-    val accent: AccentTheme = AccentTheme.GOLD,
+    val accent: AccentTheme = AccentTheme.GRAPHITE,
     /** Light vibration on taps and confirmations. */
     val hapticsEnabled: Boolean = true,
     /** Evening nudge to log today's spending (skipped when something was already logged). */
@@ -104,7 +104,7 @@ class SettingsStore(private val context: Context) {
             lockTimeoutSec = (prefs[lockTimeoutKey] ?: AppSettings.LOCK_TIMEOUT_DEFAULT)
                 .takeIf { it in AppSettings.LOCK_TIMEOUTS } ?: AppSettings.LOCK_TIMEOUT_DEFAULT,
             widgetHideAmounts = prefs[widgetHideKey] ?: false,
-            accent = enumOr(prefs[accentKey], AccentTheme.GOLD),
+            accent = enumOr(prefs[accentKey], AccentTheme.GRAPHITE),
             hapticsEnabled = prefs[hapticsKey] ?: true,
             reminderEnabled = prefs[reminderKey] ?: false,
             reminderMinuteOfDay = (prefs[reminderTimeKey] ?: (21 * 60)).coerceIn(0, 24 * 60 - 1),

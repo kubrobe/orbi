@@ -4,7 +4,7 @@ Source of truth for every screen. Code lives in `app/src/main/java/com/kubrobe/o
 Rules follow the `ui-ux-pro-max-mobile` skill (accessibility and touch first).
 
 ## Style
-- **Richer glass**: real backdrop blur (Haze; tinted fallback below Android 12) on the floating bar, accent themes Gold (default, matches the icon), Teal, Violet, Lime, Graphite picked in Settings, dark and light themes (follows the system by default).
+- **Richer glass**: real backdrop blur (Haze; tinted fallback below Android 12) on the floating bar, accent themes Graphite (default), Teal, Violet, Lime, Graphite picked in Settings, dark and light themes (follows the system by default).
 - Background: slowly drifting radial light "blobs" (teal, aqua, indigo) on a deep ink (dark) or mist (light) base. Static when the phone's animations are off.
 - Glass surfaces: vertical gradient fill (white 13%→5% dark / 78%→52% light) + 1dp gradient border (light top edge).
 - One primary action per screen, filled with the accent color.
