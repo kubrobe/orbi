@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.kubrobe.orbi.ui.settings
 
 import com.kubrobe.orbi.ui.components.rememberHaptics
@@ -253,7 +255,7 @@ fun SettingsScreen(
 
         item(key = "language") {
             SettingsSection(Icons.Rounded.Translate, stringResource(R.string.settings_language), Modifier.enterAnimation(4)) {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     AppLanguage.entries.forEach { lang ->
                         GlassChip(
                             label = stringResource(
@@ -277,7 +279,7 @@ fun SettingsScreen(
 
         item(key = "theme") {
             SettingsSection(Icons.Rounded.DarkMode, stringResource(R.string.settings_theme), Modifier.enterAnimation(5)) {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     ThemeMode.entries.forEach { mode ->
                         GlassChip(
                             label = stringResource(
@@ -302,7 +304,11 @@ fun SettingsScreen(
 
         item(key = "accent") {
             SettingsSection(Icons.Rounded.Palette, stringResource(R.string.settings_accent), Modifier.enterAnimation(6)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                androidx.compose.foundation.layout.FlowRow(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
                     AccentTheme.entries.forEach { accent ->
                         AccentSwatch(
                             accent = accent,
@@ -398,7 +404,7 @@ private fun SecuritySection(
             Spacer(Modifier.height(12.dp))
             Text(stringResource(R.string.lock_after), style = MaterialTheme.typography.labelLarge, color = g.textSecondary)
             Spacer(Modifier.height(8.dp))
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 AppSettings.LOCK_TIMEOUTS.forEach { sec ->
                     GlassChip(
                         label = when (sec) {
@@ -436,12 +442,16 @@ private fun AccentSwatch(accent: AccentTheme, selected: Boolean, onClick: () -> 
             AccentTheme.VIOLET -> R.string.accent_violet
             AccentTheme.LIME -> R.string.accent_lime
             AccentTheme.GRAPHITE -> R.string.accent_graphite
+            AccentTheme.EMBER -> R.string.accent_ember
+            AccentTheme.SAPPHIRE -> R.string.accent_sapphire
+            AccentTheme.EMERALD -> R.string.accent_emerald
+            AccentTheme.PLUM -> R.string.accent_plum
         }
     )
     val haptics = rememberHaptics()
     Column(
         Modifier
-            .widthIn(min = 64.dp)
+            .width(72.dp)
             .selectable(selected = selected, role = Role.RadioButton, onClick = { if (!selected) haptics.tick(); onClick() }),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -456,7 +466,14 @@ private fun AccentSwatch(accent: AccentTheme, selected: Boolean, onClick: () -> 
             if (selected) Icon(Icons.Rounded.Check, contentDescription = null, tint = preview.onAccent, modifier = Modifier.size(24.dp))
         }
         Spacer(Modifier.height(4.dp))
-        Text(name, style = MaterialTheme.typography.labelMedium, color = if (selected) g.textPrimary else g.textSecondary)
+        Text(
+            name,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (selected) g.textPrimary else g.textSecondary,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
     }
 }
 
