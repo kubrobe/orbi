@@ -1,4 +1,5 @@
 // Orbi AI proxy (Cloudflare Worker).
+// Also keeps one encrypted Orbi backup file in R2 (the file is already password-encrypted by the app).
 // The Anthropic key lives only here, as a Worker secret. The app proves itself with a shared token and can
 // only ask two fixed questions (categorize a payment, answer a spending question); it cannot send its own prompt.
 
@@ -70,14 +71,53 @@ async function askModel(env, prompt, fetchImpl) {
   return text.trim();
 }
 
-export async function handle(request, env, fetchImpl = fetch) {
-  if (request.method !== "POST") return json({ error: "method" }, 405);
-  const path = new URL(request.url).pathname;
-  if (path !== "/v1/categorize" && path !== "/v1/chat") return json({ error: "not_found" }, 404);
+const AI_PATHS = new Set(["/v1/categorize", "/v1/chat"]);
+const BACKUP_KEY = "backup.orbi";
+const MAX_BACKUP_BYTES = 25 * 1024 * 1024;
+const BACKUP_MAGIC = "ORBI1"; // every Orbi backup file starts with this; nothing else is stored
 
-  if (!env.ORBI_TOKEN || !env.ANTHROPIC_API_KEY) return json({ error: "not_configured" }, 503);
+async function handleBackup(request, env, path) {
+  if (!env.BACKUP) return json({ error: "not_configured" }, 503);
+  if (path === "/v1/backup/info") {
+    const head = await env.BACKUP.head(BACKUP_KEY);
+    return json(head ? { exists: true, size: head.size, uploaded: head.uploaded.toISOString() } : { exists: false });
+  }
+  if (request.method === "PUT") {
+    const declared = Number(request.headers.get("content-length") || 0);
+    if (declared > MAX_BACKUP_BYTES) return json({ error: "too_large" }, 413);
+    const data = await request.arrayBuffer();
+    if (data.byteLength > MAX_BACKUP_BYTES) return json({ error: "too_large" }, 413);
+    const head = new TextDecoder().decode(data.slice(0, BACKUP_MAGIC.length));
+    if (data.byteLength < 64 || head !== BACKUP_MAGIC) return json({ error: "not_a_backup" }, 400);
+    await env.BACKUP.put(BACKUP_KEY, data);
+    return json({ ok: true, size: data.byteLength });
+  }
+  const object = await env.BACKUP.get(BACKUP_KEY);
+  if (!object) return json({ error: "none" }, 404);
+  return new Response(object.body, {
+    headers: { "content-type": "application/octet-stream", "cache-control": "no-store" },
+  });
+}
+
+export async function handle(request, env, fetchImpl = fetch) {
+  const path = new URL(request.url).pathname;
+  const isAi = AI_PATHS.has(path);
+  const isBackup = path === "/v1/backup" || path === "/v1/backup/info";
+  if (!isAi && !isBackup) return json({ error: "not_found" }, 404);
+  const allowed = isAi ? ["POST"] : path === "/v1/backup" ? ["PUT", "GET"] : ["GET"];
+  if (!allowed.includes(request.method)) return json({ error: "method" }, 405);
+
+  if (!env.ORBI_TOKEN || (isAi && !env.ANTHROPIC_API_KEY)) return json({ error: "not_configured" }, 503);
   const auth = request.headers.get("authorization") || "";
   if (!auth.startsWith("Bearer ") || !safeEqual(auth.slice(7), env.ORBI_TOKEN)) return json({ error: "unauthorized" }, 401);
+
+  if (isBackup) {
+    try {
+      return await handleBackup(request, env, path);
+    } catch {
+      return json({ error: "storage" }, 502);
+    }
+  }
 
   const raw = await request.text();
   if (raw.length > MAX_BODY_BYTES) return json({ error: "too_large" }, 413);
