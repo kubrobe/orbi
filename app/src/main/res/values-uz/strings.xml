@@ -70,15 +70,12 @@
     <string name="seed_wallet_ewallet">Payme / Click</string>
 
     <string name="stats_title">Statistika</string>
-    <string name="stats_soon_title">Grafiklar 2-kuni qo‘shiladi</string>
-    <string name="stats_soon_body">Kategoriyalar bo‘yicha xarajatlar, tendensiyalar, byudjet va bugun qancha sarflash mumkinligi.</string>
 
     <string name="settings_title">Sozlamalar</string>
     <string name="settings_language">Til</string>
     <string name="settings_theme">Mavzu</string>
     <string name="settings_about">Ilova haqida</string>
     <string name="settings_version">Versiya %1$s</string>
-    <string name="settings_privacy">Ma’lumotlaringiz shu telefonda qoladi. Hech narsa yuklanmaydi.</string>
     <string name="lang_system">Tizim tili</string>
     <string name="theme_system">Tizim</string>
     <string name="theme_light">Yorug‘</string>
@@ -106,4 +103,54 @@
     <string name="action_close">Yopish</string>
     <string name="action_back">Orqaga</string>
     <string name="cd_add_transaction">Tranzaksiya qo‘shish</string>
+
+    <!-- Day 2: budget, rates, stats -->
+    <string name="home_safe_today">Bugun bemalol sarflash mumkin</string>
+    <string name="home_over_today">Bugungi limitdan %1$s oshdi</string>
+    <string name="home_left_this_month">Bu oy %1$s qoldi</string>
+    <string name="home_over_budget">Oylik byudjetdan %1$s oshdi</string>
+    <string name="home_careful">Ehtiyot bo‘ling: bugunga oz qoldi.</string>
+    <string name="home_warn_over_today">Bugungi limitdan oshdingiz, shuning uchun ertangi limit kamroq.</string>
+    <string name="home_warn_over_budget">Bu oylik byudjet tugadi. Yangi xarajatlar byudjetdan oshadi.</string>
+    <string name="home_set_budget_title">Oylik byudjetni belgilang</string>
+    <string name="home_set_budget_body">Orbi har kuni qancha sarflash mumkinligini aytib turadi.</string>
+    <string name="home_set_budget_action">Byudjet belgilash</string>
+    <string name="home_rates_missing">Ayrim summalarni hali konvertatsiya qilib bo‘lmaydi. Valyuta kurslarini yuklash uchun internetga ulaning.</string>
+    <string name="cd_budget_ring">Oylik byudjetning %1$d%% qismi ishlatildi</string>
+    <string name="settings_main_currency">Asosiy valyuta</string>
+    <string name="settings_main_currency_help">Umumiy summa, byudjet va statistika shu valyutada ko‘rsatiladi.</string>
+    <string name="settings_budget">Oylik byudjet</string>
+    <string name="settings_budget_amount">Byudjet summasi</string>
+    <string name="settings_budget_help">Byudjetni o‘chirish uchun bo‘sh qoldiring.</string>
+    <string name="settings_start_day">Oy %1$d-kuni boshlanadi</string>
+    <string name="settings_start_day_help">Pul odatda keladigan kunni tanlang.</string>
+    <string name="cd_day_minus">Oldingi kun</string>
+    <string name="cd_day_plus">Keyingi kun</string>
+    <string name="settings_budget_saved">Byudjet saqlandi</string>
+    <string name="settings_rates">Valyuta kurslari</string>
+    <string name="settings_rates_info">O‘zbekiston Markaziy banki · %1$s</string>
+    <string name="settings_rates_none">Hali yuklanmagan</string>
+    <string name="settings_rates_refresh">Yangilash</string>
+    <string name="rates_refreshed">Valyuta kurslari yangilandi</string>
+    <string name="rates_failed">Kurslarni yangilab bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.</string>
+    <string name="rate_line">1 %1$s = %2$s</string>
+    <string name="stats_spent">Sarflandi</string>
+    <string name="stats_by_category">Kategoriyalar bo‘yicha</string>
+    <string name="stats_daily">Kunlar bo‘yicha</string>
+    <string name="stats_daily_limit">Kunlik limit</string>
+    <string name="stats_average">Kuniga o‘rtacha: %1$s</string>
+    <string name="stats_highest">Eng ko‘p sarflangan kun: %1$s (%2$s)</string>
+    <string name="stats_empty_title">Bu davrda xarajat yo‘q</string>
+    <string name="stats_empty_body">Kiritgan xarajatlaringiz shu yerda grafiklar bilan ko‘rinadi.</string>
+    <string name="stats_prev">Oldingi oy</string>
+    <string name="stats_next">Keyingi oy</string>
+    <string name="stats_rest">Qolganlari</string>
+    <string name="stats_budget_of">%1$s byudjetdan</string>
+    <string name="cd_donut">Kategoriyalar bo‘yicha xarajatlar. Jami %1$s.</string>
+    <string name="cd_daily_chart">Kunlik xarajatlar grafigi. Eng ko‘p kun: %1$s.</string>
+    <plurals name="days_left">
+        <item quantity="one">%1$d kun qoldi</item>
+        <item quantity="other">%1$d kun qoldi</item>
+    </plurals>
+    <string name="settings_privacy">Ma’lumotlaringiz shu telefonda qoladi. Orbi faqat valyuta kurslarini yuklab oladi, hech narsa yuborilmaydi.</string>
 </resources>

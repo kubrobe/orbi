@@ -141,6 +141,7 @@ fun OrbiAppUi() {
                         onAdd = { type -> nav.navigate(Route.Add.create(type)) },
                         onOpenWallets = { nav.navigateTopLevel(Route.Wallets) },
                         onOpenHistory = { nav.navigateTopLevel(Route.History) },
+                        onOpenSettings = { nav.navigateTopLevel(Route.Settings) },
                     )
                 }
                 composable(Route.History.route) { HistoryScreen(contentPadding) }

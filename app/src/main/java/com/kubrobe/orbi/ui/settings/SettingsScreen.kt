@@ -13,45 +13,95 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CurrencyExchange
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kubrobe.orbi.BuildConfig
 import com.kubrobe.orbi.R
 import com.kubrobe.orbi.data.prefs.ThemeMode
+import com.kubrobe.orbi.domain.CurrencyCode
 import com.kubrobe.orbi.ui.AppViewModelProvider
+import com.kubrobe.orbi.ui.LocalSnackbarHost
 import com.kubrobe.orbi.ui.components.GlassChip
 import com.kubrobe.orbi.ui.components.IconBadge
 import com.kubrobe.orbi.ui.components.ScreenTitle
 import com.kubrobe.orbi.ui.components.enterAnimation
 import com.kubrobe.orbi.ui.theme.GlassCard
 import com.kubrobe.orbi.ui.theme.LocalGlass
+import com.kubrobe.orbi.ui.theme.tabular
+import kotlinx.coroutines.launch
+import java.math.BigDecimal
 
 @Composable
 fun SettingsScreen(
     contentPadding: PaddingValues,
     viewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
-    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val settings = state.settings
     var language by remember { mutableStateOf(viewModel.currentLanguage()) }
     val g = LocalGlass.current
+    val snackbar = LocalSnackbarHost.current
+    val scope = rememberCoroutineScope()
+    val focus = LocalFocusManager.current
+
+    val msgBudgetSaved = stringResource(R.string.settings_budget_saved)
+    val msgRatesOk = stringResource(R.string.rates_refreshed)
+    val msgRatesFail = stringResource(R.string.rates_failed)
+
+    // Budget text mirrors the stored budget until the user edits it.
+    var budgetText by rememberSaveable { mutableStateOf("") }
+    var budgetEdited by rememberSaveable { mutableStateOf(false) }
+    var budgetError by remember { mutableStateOf(false) }
+    LaunchedEffect(state.budgetInMain, settings.mainCurrency) {
+        if (!budgetEdited) {
+            val b = state.budgetInMain ?: 0L
+            budgetText = if (b <= 0L) "" else plainAmount(b, settings.mainCurrency)
+        }
+    }
+    val saveBudget: () -> Unit = {
+        focus.clearFocus()
+        viewModel.saveBudget(budgetText) { ok ->
+            budgetError = !ok
+            if (ok) {
+                budgetEdited = false
+                scope.launch { snackbar.showSnackbar(msgBudgetSaved) }
+            }
+        }
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -60,8 +110,90 @@ fun SettingsScreen(
     ) {
         item(key = "title") { ScreenTitle(stringResource(R.string.settings_title)) }
 
+        item(key = "budget") {
+            SettingsSection(Icons.Rounded.Savings, stringResource(R.string.settings_budget), Modifier.enterAnimation(1)) {
+                OutlinedTextField(
+                    value = budgetText,
+                    onValueChange = { raw ->
+                        // Forgiving input: spaces and commas people type out of habit are ignored.
+                        budgetText = raw.filter { it.isDigit() || it == '.' }.take(16)
+                        budgetEdited = true
+                        budgetError = false
+                    },
+                    label = { Text(stringResource(R.string.settings_budget_amount)) },
+                    suffix = { Text(currencyLabel(settings.mainCurrency)) },
+                    singleLine = true,
+                    isError = budgetError,
+                    supportingText = {
+                        Text(stringResource(if (budgetError) R.string.error_amount_too_big else R.string.settings_budget_help))
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { saveBudget() }),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                TextButton(onClick = saveBudget) { Text(stringResource(R.string.action_save), color = g.accent) }
+
+                Spacer(Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    FilledTonalIconButton(onClick = { viewModel.changeStartDay(-1) }, enabled = settings.budgetStartDay > 1) {
+                        Icon(Icons.Rounded.Remove, contentDescription = stringResource(R.string.cd_day_minus))
+                    }
+                    Text(
+                        stringResource(R.string.settings_start_day, settings.budgetStartDay),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = g.textPrimary,
+                        modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+                    )
+                    FilledTonalIconButton(onClick = { viewModel.changeStartDay(1) }, enabled = settings.budgetStartDay < 28) {
+                        Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.cd_day_plus))
+                    }
+                }
+                Text(stringResource(R.string.settings_start_day_help), style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
+            }
+        }
+
+        item(key = "currency") {
+            SettingsSection(Icons.Rounded.CurrencyExchange, stringResource(R.string.settings_main_currency), Modifier.enterAnimation(2)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CurrencyCode.entries.forEach { c ->
+                        GlassChip(c.name, selected = settings.mainCurrency == c, onClick = {
+                            budgetEdited = false
+                            viewModel.setMainCurrency(c)
+                        })
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.settings_main_currency_help), style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
+                Spacer(Modifier.height(12.dp))
+                Text(stringResource(R.string.settings_rates), style = MaterialTheme.typography.labelLarge, color = g.textSecondary)
+                if (state.rates.uzsPerUnit.isEmpty()) {
+                    Text(stringResource(R.string.settings_rates_none), style = MaterialTheme.typography.bodyMedium, color = g.textPrimary)
+                } else {
+                    val som = stringResource(R.string.currency_uzs)
+                    listOf(CurrencyCode.USD, CurrencyCode.KRW).forEach { c ->
+                        val rate = state.rates.uzsPerUnit[c]
+                        if (rate != null) {
+                            Text(
+                                stringResource(R.string.rate_line, c.name, "${rate.stripTrailingZeros().toPlainString()} $som"),
+                                style = MaterialTheme.typography.bodyMedium.tabular(),
+                                color = g.textPrimary,
+                            )
+                        }
+                    }
+                    Text(
+                        stringResource(R.string.settings_rates_info, state.rates.rateDate),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = g.textSecondary,
+                    )
+                }
+                TextButton(onClick = {
+                    viewModel.refreshRates { ok -> scope.launch { snackbar.showSnackbar(if (ok) msgRatesOk else msgRatesFail) } }
+                }) { Text(stringResource(R.string.settings_rates_refresh), color = g.accent) }
+            }
+        }
+
         item(key = "language") {
-            SettingsSection(Icons.Rounded.Translate, stringResource(R.string.settings_language), Modifier.enterAnimation(1)) {
+            SettingsSection(Icons.Rounded.Translate, stringResource(R.string.settings_language), Modifier.enterAnimation(3)) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AppLanguage.entries.forEach { lang ->
                         GlassChip(
@@ -85,7 +217,7 @@ fun SettingsScreen(
         }
 
         item(key = "theme") {
-            SettingsSection(Icons.Rounded.DarkMode, stringResource(R.string.settings_theme), Modifier.enterAnimation(2)) {
+            SettingsSection(Icons.Rounded.DarkMode, stringResource(R.string.settings_theme), Modifier.enterAnimation(4)) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ThemeMode.entries.forEach { mode ->
                         GlassChip(
@@ -110,7 +242,7 @@ fun SettingsScreen(
         }
 
         item(key = "about") {
-            SettingsSection(Icons.Rounded.Lock, stringResource(R.string.settings_about), Modifier.enterAnimation(3)) {
+            SettingsSection(Icons.Rounded.Lock, stringResource(R.string.settings_about), Modifier.enterAnimation(5)) {
                 Text(stringResource(R.string.settings_privacy), style = MaterialTheme.typography.bodyMedium, color = g.textPrimary)
                 Spacer(Modifier.height(6.dp))
                 Text(
@@ -124,8 +256,16 @@ fun SettingsScreen(
 }
 
 @Composable
+private fun currencyLabel(c: CurrencyCode): String =
+    if (c == CurrencyCode.UZS) stringResource(R.string.currency_uzs) else c.symbol
+
+/** Minor units → plain editable text, e.g. 1250 USD cents → "12.50", 3000000 UZS → "3000000". */
+private fun plainAmount(minor: Long, c: CurrencyCode): String =
+    BigDecimal.valueOf(minor).movePointLeft(c.decimals).toPlainString()
+
+@Composable
 private fun SettingsSection(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     title: String,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,

@@ -37,6 +37,12 @@ Money always uses tabular digits: `style.tabular()`.
 - Add screen rises from below (deeper level) and drops back on exit; exits are faster than entrances.
 - Everything respects "Remove animations" (`LocalReducedMotion`).
 
+## Charts
+- Donut for categories: max 5 slices + "everything else", 2.5° gaps, 26dp ring, total in the center.
+- Every chart has a table/text version (legend rows with amount + %, average and highest day) and a content description.
+- Daily bars: today = accent, past = accent 55%, future = faint; dashed line = daily limit.
+- Budget ring on Home: accent (on track), amber (careful), red (over) — always with a warning icon + sentence.
+
 ## Money
 Stored as `Long` minor units + `CurrencyCode`. UZS/KRW have 0 decimals, USD 2. Display: `125 000 so‘m`, `₩12,000`, `$12.50`.
 

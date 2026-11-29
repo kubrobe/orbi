@@ -70,15 +70,12 @@
     <string name="seed_wallet_ewallet">Payme / Click</string>
 
     <string name="stats_title">Статистика</string>
-    <string name="stats_soon_title">Графики появятся на 2-й день</string>
-    <string name="stats_soon_body">Расходы по категориям, тренды, бюджет и сколько можно потратить сегодня.</string>
 
     <string name="settings_title">Настройки</string>
     <string name="settings_language">Язык</string>
     <string name="settings_theme">Тема</string>
     <string name="settings_about">О приложении</string>
     <string name="settings_version">Версия %1$s</string>
-    <string name="settings_privacy">Ваши данные остаются на этом телефоне. Ничего не загружается.</string>
     <string name="lang_system">Как в системе</string>
     <string name="theme_system">Как в системе</string>
     <string name="theme_light">Светлая</string>
@@ -106,4 +103,56 @@
     <string name="action_close">Закрыть</string>
     <string name="action_back">Назад</string>
     <string name="cd_add_transaction">Добавить операцию</string>
+
+    <!-- Day 2: budget, rates, stats -->
+    <string name="home_safe_today">Можно потратить сегодня</string>
+    <string name="home_over_today">Дневной лимит превышен на %1$s</string>
+    <string name="home_left_this_month">В этом месяце осталось %1$s</string>
+    <string name="home_over_budget">Месячный бюджет превышен на %1$s</string>
+    <string name="home_careful">Осторожно: на сегодня осталось немного.</string>
+    <string name="home_warn_over_today">Вы превысили дневной лимит, поэтому завтрашний лимит меньше.</string>
+    <string name="home_warn_over_budget">Бюджет на этот месяц исчерпан. Новые расходы идут сверх бюджета.</string>
+    <string name="home_set_budget_title">Задайте месячный бюджет</string>
+    <string name="home_set_budget_body">Orbi будет подсказывать, сколько можно тратить каждый день.</string>
+    <string name="home_set_budget_action">Задать бюджет</string>
+    <string name="home_rates_missing">Некоторые суммы пока нельзя пересчитать. Подключитесь к интернету, чтобы загрузить курсы валют.</string>
+    <string name="cd_budget_ring">Использовано %1$d%% месячного бюджета</string>
+    <string name="settings_main_currency">Основная валюта</string>
+    <string name="settings_main_currency_help">Итоги, бюджет и статистика показываются в этой валюте.</string>
+    <string name="settings_budget">Месячный бюджет</string>
+    <string name="settings_budget_amount">Сумма бюджета</string>
+    <string name="settings_budget_help">Оставьте пустым, чтобы отключить бюджет.</string>
+    <string name="settings_start_day">Месяц начинается %1$d-го числа</string>
+    <string name="settings_start_day_help">Выберите день, когда обычно приходят деньги.</string>
+    <string name="cd_day_minus">Раньше</string>
+    <string name="cd_day_plus">Позже</string>
+    <string name="settings_budget_saved">Бюджет сохранён</string>
+    <string name="settings_rates">Курсы валют</string>
+    <string name="settings_rates_info">Центральный банк Узбекистана · %1$s</string>
+    <string name="settings_rates_none">Ещё не загружены</string>
+    <string name="settings_rates_refresh">Обновить</string>
+    <string name="rates_refreshed">Курсы валют обновлены</string>
+    <string name="rates_failed">Не удалось обновить курсы. Проверьте подключение и попробуйте снова.</string>
+    <string name="rate_line">1 %1$s = %2$s</string>
+    <string name="stats_spent">Потрачено</string>
+    <string name="stats_by_category">По категориям</string>
+    <string name="stats_daily">По дням</string>
+    <string name="stats_daily_limit">Дневной лимит</string>
+    <string name="stats_average">В среднем за день: %1$s</string>
+    <string name="stats_highest">Самый затратный день: %1$s (%2$s)</string>
+    <string name="stats_empty_title">За этот период расходов нет</string>
+    <string name="stats_empty_body">Добавленные расходы появятся здесь с графиками.</string>
+    <string name="stats_prev">Предыдущий месяц</string>
+    <string name="stats_next">Следующий месяц</string>
+    <string name="stats_rest">Всё остальное</string>
+    <string name="stats_budget_of">из бюджета %1$s</string>
+    <string name="cd_donut">Расходы по категориям. Всего %1$s.</string>
+    <string name="cd_daily_chart">График расходов по дням. Самый затратный день: %1$s.</string>
+    <plurals name="days_left">
+        <item quantity="one">Остался %1$d день</item>
+        <item quantity="few">Осталось %1$d дня</item>
+        <item quantity="many">Осталось %1$d дней</item>
+        <item quantity="other">Осталось %1$d дня</item>
+    </plurals>
+    <string name="settings_privacy">Ваши данные остаются на этом телефоне. Orbi только загружает курсы валют и ничего не отправляет.</string>
 </resources>

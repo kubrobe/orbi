@@ -79,8 +79,6 @@
 
     <!-- Stats -->
     <string name="stats_title">Stats</string>
-    <string name="stats_soon_title">Charts arrive on Day 2</string>
-    <string name="stats_soon_body">Spending by category, trends, your budget and how much is safe to spend today.</string>
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
@@ -88,7 +86,6 @@
     <string name="settings_theme">Theme</string>
     <string name="settings_about">About</string>
     <string name="settings_version">Version %1$s</string>
-    <string name="settings_privacy">Your data stays on this phone. Nothing is uploaded.</string>
     <string name="lang_system">System default</string>
     <string name="lang_en" translatable="false">English</string>
     <string name="lang_uz" translatable="false">O‘zbekcha</string>
@@ -122,4 +119,54 @@
     <string name="action_close">Close</string>
     <string name="action_back">Back</string>
     <string name="cd_add_transaction">Add transaction</string>
+
+    <!-- Day 2: budget, rates, stats -->
+    <string name="home_safe_today">Safe to spend today</string>
+    <string name="home_over_today">Over today’s limit by %1$s</string>
+    <string name="home_left_this_month">%1$s left this month</string>
+    <string name="home_over_budget">Over this month’s budget by %1$s</string>
+    <string name="home_careful">Careful: only a little left for today.</string>
+    <string name="home_warn_over_today">You went over today’s limit, so tomorrow’s limit is lower.</string>
+    <string name="home_warn_over_budget">This month’s budget is used up. New expenses go over budget.</string>
+    <string name="home_set_budget_title">Set a monthly budget</string>
+    <string name="home_set_budget_body">Orbi will tell you how much is safe to spend each day.</string>
+    <string name="home_set_budget_action">Set budget</string>
+    <string name="home_rates_missing">Some amounts can’t be converted yet. Connect to the internet to download exchange rates.</string>
+    <string name="cd_budget_ring">%1$d%% of this month’s budget used</string>
+    <string name="settings_main_currency">Main currency</string>
+    <string name="settings_main_currency_help">Totals, budget and stats are shown in this currency.</string>
+    <string name="settings_budget">Monthly budget</string>
+    <string name="settings_budget_amount">Budget amount</string>
+    <string name="settings_budget_help">Leave empty to turn the budget off.</string>
+    <string name="settings_start_day">Month starts on day %1$d</string>
+    <string name="settings_start_day_help">Pick the day your money usually arrives.</string>
+    <string name="cd_day_minus">Earlier day</string>
+    <string name="cd_day_plus">Later day</string>
+    <string name="settings_budget_saved">Budget saved</string>
+    <string name="settings_rates">Exchange rates</string>
+    <string name="settings_rates_info">Central Bank of Uzbekistan · %1$s</string>
+    <string name="settings_rates_none">Not downloaded yet</string>
+    <string name="settings_rates_refresh">Refresh</string>
+    <string name="rates_refreshed">Exchange rates updated</string>
+    <string name="rates_failed">Couldn’t update rates. Check your connection and try again.</string>
+    <string name="rate_line">1 %1$s = %2$s</string>
+    <string name="stats_spent">Spent</string>
+    <string name="stats_by_category">By category</string>
+    <string name="stats_daily">Day by day</string>
+    <string name="stats_daily_limit">Daily limit</string>
+    <string name="stats_average">Average per day: %1$s</string>
+    <string name="stats_highest">Highest day: %1$s (%2$s)</string>
+    <string name="stats_empty_title">No spending in this period</string>
+    <string name="stats_empty_body">Expenses you add will show up here with charts.</string>
+    <string name="stats_prev">Previous month</string>
+    <string name="stats_next">Next month</string>
+    <string name="stats_rest">Everything else</string>
+    <string name="stats_budget_of">of %1$s budget</string>
+    <string name="cd_donut">Spending by category. Total %1$s.</string>
+    <string name="cd_daily_chart">Daily spending chart. Highest day %1$s.</string>
+    <plurals name="days_left">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
+    <string name="settings_privacy">Your data stays on this phone. Orbi only downloads exchange rates; nothing is uploaded.</string>
 </resources>

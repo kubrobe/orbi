@@ -7,68 +7,127 @@ import com.kubrobe.orbi.data.db.CategoryEntity
 import com.kubrobe.orbi.data.db.TransactionEntity
 import com.kubrobe.orbi.data.db.WalletEntity
 import com.kubrobe.orbi.data.db.WalletWithBalance
+import com.kubrobe.orbi.data.prefs.AppSettings
 import com.kubrobe.orbi.data.prefs.SettingsStore
+import com.kubrobe.orbi.data.rates.RatesRepository
+import com.kubrobe.orbi.domain.BudgetMath
+import com.kubrobe.orbi.domain.BudgetSummary
 import com.kubrobe.orbi.domain.CurrencyCode
+import com.kubrobe.orbi.domain.RateTable
+import com.kubrobe.orbi.domain.sumInto
+import com.kubrobe.orbi.ui.components.epochToLocalDate
 import com.kubrobe.orbi.ui.components.startMillis
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 data class HomeUiState(
     val loaded: Boolean = false,
+    val mainCurrency: CurrencyCode = CurrencyCode.UZS,
     val wallets: List<WalletWithBalance> = emptyList(),
-    /** Total per currency — we don't mix currencies until exchange rates arrive (Day 2). */
-    val totals: Map<CurrencyCode, Long> = emptyMap(),
-    val spentToday: Map<CurrencyCode, Long> = emptyMap(),
+    /** All wallets converted into [mainCurrency]. */
+    val totalMain: Long = 0L,
+    /** Raw balance per currency, shown under the total when you hold more than one currency. */
+    val perCurrency: Map<CurrencyCode, Long> = emptyMap(),
+    val spentTodayMain: Long = 0L,
+    /** Null when no budget is set. */
+    val budget: BudgetSummary? = null,
+    /** True when some amounts couldn't be converted (no exchange rates downloaded yet). */
+    val missingRates: Boolean = false,
     val recent: List<TransactionEntity> = emptyList(),
     val categoriesById: Map<Long, CategoryEntity> = emptyMap(),
     val walletsById: Map<Long, WalletEntity> = emptyMap(),
     val showSetupCard: Boolean = false,
 )
 
+private data class Lists(
+    val wallets: List<WalletWithBalance>,
+    val recent: List<TransactionEntity>,
+    val categories: List<CategoryEntity>,
+    val allWallets: List<WalletEntity>,
+)
+
+@OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModel(
     private val repository: OrbiRepository,
     private val settings: SettingsStore,
+    private val rates: RatesRepository,
 ) : ViewModel() {
 
-    private val today = LocalDate.now()
-
-    private val base = combine(
+    private val lists = combine(
         repository.walletsWithBalance,
         repository.recentTransactions(RECENT_LIMIT),
         repository.allCategories,
         repository.allWallets,
-    ) { wallets, recent, categories, allWallets ->
-        HomeUiState(
+    ) { w, r, c, a -> Lists(w, r, c, a) }
+
+    /** Expenses of the current budget month; re-queried when the start day changes. */
+    private val periodExpenses = settings.settings
+        .map { it.budgetStartDay }
+        .distinctUntilChanged()
+        .flatMapLatest { startDay ->
+            val period = BudgetMath.periodFor(LocalDate.now(), startDay)
+            repository.expensesBetween(period.start.startMillis(), period.endExclusive.startMillis())
+        }
+
+    val uiState: StateFlow<HomeUiState> = combine(
+        lists,
+        periodExpenses,
+        repository.transactionCount,
+        settings.settings,
+        rates.rates,
+    ) { l, expenses, txCount, s, r -> build(l, expenses, txCount, s, r) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+
+    private fun build(l: Lists, expenses: List<TransactionEntity>, txCount: Int, s: AppSettings, r: RateTable): HomeUiState {
+        val today = LocalDate.now()
+        val main = s.mainCurrency
+        val totals = r.sumInto(main, l.wallets.map { it.balanceMinor to it.wallet.currency })
+        val (todayRows, earlierRows) = expenses.partition { epochToLocalDate(it.occurredAt) == today }
+        val spentToday = r.sumInto(main, todayRows.map { it.amountMinor to it.currency })
+        val spentBefore = r.sumInto(main, earlierRows.map { it.amountMinor to it.currency })
+        val budgetMain = if (s.hasBudget) r.convert(s.budgetMinor, s.budgetCurrency, main) else null
+        val summary = budgetMain?.let {
+            BudgetMath.summary(
+                budget = it,
+                spentBeforeToday = spentBefore.total,
+                spentToday = spentToday.total,
+                period = BudgetMath.periodFor(today, s.budgetStartDay),
+                today = today,
+            )
+        }
+        val allZero = l.wallets.all { it.wallet.initialBalanceMinor == 0L }
+        return HomeUiState(
             loaded = true,
-            wallets = wallets,
-            totals = wallets.groupBy { it.wallet.currency }
-                .mapValues { (_, list) -> list.sumOf { it.balanceMinor } },
-            recent = recent,
-            categoriesById = categories.associateBy { it.id },
-            walletsById = allWallets.associateBy { it.id },
+            mainCurrency = main,
+            wallets = l.wallets,
+            totalMain = totals.total,
+            perCurrency = l.wallets.groupBy { it.wallet.currency }.mapValues { (_, v) -> v.sumOf { it.balanceMinor } },
+            spentTodayMain = spentToday.total,
+            budget = summary,
+            missingRates = totals.missingRates || spentToday.missingRates || spentBefore.missingRates ||
+                (s.hasBudget && budgetMain == null),
+            recent = l.recent,
+            categoriesById = l.categories.associateBy { it.id },
+            walletsById = l.allWallets.associateBy { it.id },
+            showSetupCard = !s.setupCardDismissed && allZero && txCount == 0,
         )
     }
 
-    val uiState: StateFlow<HomeUiState> = combine(
-        base,
-        repository.expensesBetween(today.startMillis(), today.plusDays(1).startMillis()),
-        repository.transactionCount,
-        settings.settings,
-    ) { state, todayExpenses, txCount, appSettings ->
-        val allZero = state.wallets.all { it.wallet.initialBalanceMinor == 0L }
-        state.copy(
-            spentToday = todayExpenses.groupBy { it.currency }
-                .mapValues { (_, list) -> list.sumOf { it.amountMinor } },
-            showSetupCard = !appSettings.setupCardDismissed && allZero && txCount == 0,
-        )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
-
     fun dismissSetupCard() {
         viewModelScope.launch { settings.setSetupCardDismissed(true) }
+    }
+
+    /** Called when Home opens; only hits the network if cached rates are old. */
+    fun refreshRates() {
+        viewModelScope.launch { rates.refreshIfStale() }
     }
 
     companion object {

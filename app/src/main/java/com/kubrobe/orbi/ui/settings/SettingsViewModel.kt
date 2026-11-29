@@ -7,18 +7,39 @@ import androidx.lifecycle.viewModelScope
 import com.kubrobe.orbi.data.prefs.AppSettings
 import com.kubrobe.orbi.data.prefs.SettingsStore
 import com.kubrobe.orbi.data.prefs.ThemeMode
+import com.kubrobe.orbi.data.rates.RatesRepository
+import com.kubrobe.orbi.domain.CurrencyCode
+import com.kubrobe.orbi.domain.Money
+import com.kubrobe.orbi.domain.RateTable
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** "" = follow the phone's language. */
 enum class AppLanguage(val tag: String) { SYSTEM(""), ENGLISH("en"), UZBEK("uz"), RUSSIAN("ru") }
 
-class SettingsViewModel(private val store: SettingsStore) : ViewModel() {
+data class SettingsUiState(
+    val settings: AppSettings = AppSettings(),
+    val rates: RateTable = RateTable.EMPTY,
+    /** The budget expressed in the main currency (converted if it was saved in another one). */
+    val budgetInMain: Long? = null,
+)
 
-    val settings: StateFlow<AppSettings> =
-        store.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppSettings())
+class SettingsViewModel(
+    private val store: SettingsStore,
+    private val rates: RatesRepository,
+) : ViewModel() {
+
+    val uiState: StateFlow<SettingsUiState> = combine(store.settings, rates.rates) { s, r ->
+        SettingsUiState(
+            settings = s,
+            rates = r,
+            budgetInMain = if (s.hasBudget) r.convert(s.budgetMinor, s.budgetCurrency, s.mainCurrency) else 0L,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     fun currentLanguage(): AppLanguage {
         val tag = AppCompatDelegate.getApplicationLocales().toLanguageTags()
@@ -34,5 +55,38 @@ class SettingsViewModel(private val store: SettingsStore) : ViewModel() {
 
     fun setTheme(mode: ThemeMode) {
         viewModelScope.launch { store.setThemeMode(mode) }
+    }
+
+    fun setMainCurrency(currency: CurrencyCode) {
+        viewModelScope.launch { store.setMainCurrency(currency) }
+    }
+
+    /**
+     * Saves the budget typed in the main currency. Empty text turns the budget off.
+     * @return false when the text isn't a valid amount (the UI shows an error).
+     */
+    fun saveBudget(text: String, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val main = store.settings.first().mainCurrency
+            val clean = text.filter { it.isDigit() || it == '.' }
+            val minor = if (clean.isEmpty()) 0L else Money.parseInput(clean, main)
+            if (minor == null) {
+                onResult(false)
+                return@launch
+            }
+            store.setBudget(minor, main)
+            onResult(true)
+        }
+    }
+
+    fun changeStartDay(delta: Int) {
+        viewModelScope.launch {
+            val current = store.settings.first().budgetStartDay
+            store.setBudgetStartDay(current + delta)
+        }
+    }
+
+    fun refreshRates(onResult: (Boolean) -> Unit) {
+        viewModelScope.launch { onResult(rates.refreshIfStale(force = true)) }
     }
 }

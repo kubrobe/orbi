@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,10 +67,12 @@ fun HomeScreen(
     onAdd: (TxType) -> Unit,
     onOpenWallets: () -> Unit,
     onOpenHistory: () -> Unit,
+    onOpenSettings: () -> Unit,
     viewModel: HomeViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val g = LocalGlass.current
+    LaunchedEffect(Unit) { viewModel.refreshRates() }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -80,8 +83,16 @@ fun HomeScreen(
         item(key = "hero") {
             BalanceHero(state, Modifier.enterAnimation(1))
         }
+        item(key = "budget") {
+            val budget = state.budget
+            if (budget != null) {
+                SafeToSpendCard(budget, state.mainCurrency, onClick = onOpenSettings, modifier = Modifier.enterAnimation(2))
+            } else if (state.loaded) {
+                SetBudgetCard(onSetBudget = onOpenSettings, modifier = Modifier.enterAnimation(2))
+            }
+        }
         item(key = "actions") {
-            Row(Modifier.enterAnimation(2), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.enterAnimation(3), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 ActionButton(
                     label = stringResource(R.string.home_add_expense),
                     primary = true,
@@ -177,29 +188,28 @@ private fun Greeting(modifier: Modifier = Modifier) {
 @Composable
 private fun BalanceHero(state: HomeUiState, modifier: Modifier = Modifier) {
     val g = LocalGlass.current
-    val uzsTotal = state.totals[CurrencyCode.UZS] ?: 0L
-    val animatedTotal = animatedLong(uzsTotal)
-    val others = state.totals.filterKeys { it != CurrencyCode.UZS }.filterValues { it != 0L }
+    val animatedTotal = animatedLong(state.totalMain)
+    // Show the per-currency breakdown only when you actually hold more than one currency.
+    val breakdown = state.perCurrency.filterValues { it != 0L }.takeIf { it.size > 1 || (it.size == 1 && state.mainCurrency !in it) }
     GlassCard(modifier.fillMaxWidth(), shape = GlassShapeLarge) {
         Column(Modifier.padding(22.dp)) {
             Text(stringResource(R.string.home_total_balance), style = MaterialTheme.typography.labelLarge, color = g.textSecondary)
             Spacer(Modifier.height(6.dp))
             Text(
-                money(animatedTotal, CurrencyCode.UZS),
+                money(animatedTotal, state.mainCurrency),
                 style = MaterialTheme.typography.displaySmall.tabular(),
                 color = g.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            others.forEach { (currency, amount) ->
+            breakdown?.forEach { (currency, amount) ->
                 Text(
                     money(amount, currency),
-                    style = MaterialTheme.typography.titleMedium.tabular(),
+                    style = MaterialTheme.typography.bodyMedium.tabular(),
                     color = g.textSecondary,
                 )
             }
-            Spacer(Modifier.height(16.dp))
-            val spent = state.spentToday[CurrencyCode.UZS] ?: 0L
+            Spacer(Modifier.height(14.dp))
             Row(
                 Modifier
                     .clip(CircleShape)
@@ -209,7 +219,11 @@ private fun BalanceHero(state: HomeUiState, modifier: Modifier = Modifier) {
             ) {
                 Text(stringResource(R.string.home_spent_today), style = MaterialTheme.typography.labelMedium, color = g.textSecondary)
                 Spacer(Modifier.width(8.dp))
-                Text(money(spent, CurrencyCode.UZS), style = MaterialTheme.typography.labelLarge.tabular(), color = g.textPrimary)
+                Text(money(state.spentTodayMain, state.mainCurrency), style = MaterialTheme.typography.labelLarge.tabular(), color = g.textPrimary)
+            }
+            if (state.missingRates) {
+                Spacer(Modifier.height(10.dp))
+                Text(stringResource(R.string.home_rates_missing), style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
             }
         }
     }
