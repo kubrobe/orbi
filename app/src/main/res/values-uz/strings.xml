@@ -336,6 +336,11 @@
     <string name="goal_name">Nomi</string>
     <string name="goal_name_hint">masalan, Yangi noutbuk</string>
     <string name="goal_error_name">Maqsadga nom bering.</string>
+    <string name="goal_wallet_link">Hamyonga bog‘lash</string>
+    <string name="goal_wallet_none">Yo‘q (qo‘lda)</string>
+    <string name="goal_wallet_help">Progress shu hamyon balansini kuzatadi, shuning uchun pul qo‘shilmaydi.</string>
+    <string name="goal_follows_wallet">%1$s ni kuzatadi</string>
+    <string name="goal_wallet_link_locked">Hamyonga bog‘lash uchun avval jamg‘arilgan pulni chiqarib oling.</string>
     <string name="goal_currency_locked">Maqsadda pul bor ekan, valyutani o‘zgartirib bo‘lmaydi.</string>
     <string name="goal_target">Kerakli summa</string>
     <string name="goal_deadline">Muddat (ixtiyoriy)</string>

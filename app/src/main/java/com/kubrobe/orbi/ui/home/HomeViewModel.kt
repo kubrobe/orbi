@@ -17,6 +17,7 @@ import com.kubrobe.orbi.data.recurring.RecurringRepository
 import com.kubrobe.orbi.data.goals.GoalRepository
 import com.kubrobe.orbi.ui.goals.GoalItem
 import com.kubrobe.orbi.ui.goals.toItem
+import com.kubrobe.orbi.ui.goals.withWalletProgress
 import com.kubrobe.orbi.domain.BudgetMath
 import com.kubrobe.orbi.domain.BudgetSummary
 import com.kubrobe.orbi.domain.CurrencyCode
@@ -87,10 +88,11 @@ class HomeViewModel(
 ) : ViewModel() {
 
     /** Savings goals for the Home section, plus everything saved in them in the main currency. */
-    val goals: StateFlow<HomeGoals> = combine(goalRepository.goals, settings.settings, rates.rates) { g, s, r ->
+    val goals: StateFlow<HomeGoals> = combine(goalRepository.goals, settings.settings, rates.rates, repository.walletsWithBalance) { g, s, r, w ->
         val today = LocalDate.now()
-        val inGoals = r.sumInto(s.mainCurrency, g.map { it.savedMinor.coerceAtLeast(0) to it.goal.currency })
-        HomeGoals(loaded = true, items = g.map { it.toItem(today) }, savedMain = inGoals.total)
+        // Money of a wallet-linked goal is still in that wallet's balance, so only manual goals are "set aside".
+        val inGoals = r.sumInto(s.mainCurrency, g.filter { it.goal.walletId == null }.map { it.savedMinor.coerceAtLeast(0) to it.goal.currency })
+        HomeGoals(loaded = true, items = g.withWalletProgress(w).map { it.toItem(today) }, savedMain = inGoals.total)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeGoals())
 
     /** Days in a row with something logged. Looks back a year, which is far more than any streak shown. */

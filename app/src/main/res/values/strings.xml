@@ -352,6 +352,11 @@
     <string name="goal_name">Name</string>
     <string name="goal_name_hint">e.g. New laptop</string>
     <string name="goal_error_name">Give the goal a name.</string>
+    <string name="goal_wallet_link">Link to a wallet</string>
+    <string name="goal_wallet_none">None (manual)</string>
+    <string name="goal_wallet_help">Progress follows this wallet’s balance, so there are no deposits.</string>
+    <string name="goal_follows_wallet">Follows %1$s</string>
+    <string name="goal_wallet_link_locked">Take the saved money out first to link a wallet.</string>
     <string name="goal_currency_locked">Currency can’t change while money is saved in this goal.</string>
     <string name="goal_target">Target amount</string>
     <string name="goal_deadline">Deadline (optional)</string>

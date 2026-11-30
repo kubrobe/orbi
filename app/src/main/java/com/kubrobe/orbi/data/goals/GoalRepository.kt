@@ -15,6 +15,7 @@ import java.time.LocalDate
 /**
  * Savings goals. Money "moves" from a wallet into a goal: the wallet's balance goes down (it's
  * no longer spendable) but nothing counts as spending, so the budget is unaffected.
+ * A goal linked to a wallet takes no deposits: its progress is that wallet's balance.
  * Every rule is checked here, inside one transaction, not only in the UI.
  */
 class GoalRepository(private val db: OrbiDatabase) {
@@ -31,6 +32,7 @@ class GoalRepository(private val db: OrbiDatabase) {
         deadline: LocalDate?,
         iconKey: String,
         colorIndex: Int,
+        walletId: Long? = null,
         today: LocalDate = LocalDate.now(),
     ) = mutex.withLock {
         val cleanName = name.trim().take(MAX_NAME_LENGTH)
@@ -39,6 +41,15 @@ class GoalRepository(private val db: OrbiDatabase) {
         require(iconKey in ICON_KEYS) { "unknown icon" }
         require(colorIndex in 0 until COLOR_COUNT) { "unknown colour" }
         val existing = id?.let { requireNotNull(dao.getById(it)) { "unknown goal" } }
+        if (walletId != null) {
+            val wallet = requireNotNull(db.walletDao().getById(walletId)) { "unknown wallet" }
+            require(wallet.currency == currency) { "currency mismatch" }
+            if (walletId != existing?.walletId) {
+                require(!wallet.archived) { "wallet is archived" }
+                // Money already deposited by hand would be lost from the ring, so linking needs an empty goal.
+                require(existing == null || dao.moveCount(existing.id) == 0) { "goal has deposits" }
+            }
+        }
         // A new or changed deadline can't be in the past.
         if (deadline != null && deadline.toEpochDay() != existing?.deadlineEpochDay) {
             require(!deadline.isBefore(today)) { "deadline in the past" }
@@ -53,6 +64,7 @@ class GoalRepository(private val db: OrbiDatabase) {
                     iconKey = iconKey,
                     colorIndex = colorIndex,
                     createdAt = System.currentTimeMillis(),
+                    walletId = walletId,
                 )
             )
         } else {
@@ -66,6 +78,7 @@ class GoalRepository(private val db: OrbiDatabase) {
                     deadlineEpochDay = deadline?.toEpochDay(),
                     iconKey = iconKey,
                     colorIndex = colorIndex,
+                    walletId = walletId,
                 )
             )
         }
@@ -77,6 +90,7 @@ class GoalRepository(private val db: OrbiDatabase) {
         require(amountMinor > 0) { "amount must be positive" }
         db.withTransaction {
             val goal = requireNotNull(dao.getById(goalId)) { "unknown goal" }
+            require(goal.walletId == null) { "goal follows a wallet" }
             val wallet = requireNotNull(db.walletDao().getById(walletId)) { "unknown wallet" }
             require(!wallet.archived) { "wallet is archived" }
             require(wallet.currency == goal.currency) { "currency mismatch" }
@@ -90,7 +104,8 @@ class GoalRepository(private val db: OrbiDatabase) {
     suspend fun withdraw(goalId: Long, walletId: Long, amountMinor: Long) = mutex.withLock {
         require(amountMinor > 0) { "amount must be positive" }
         db.withTransaction {
-            requireNotNull(dao.getById(goalId)) { "unknown goal" }
+            val goal = requireNotNull(dao.getById(goalId)) { "unknown goal" }
+            require(goal.walletId == null) { "goal follows a wallet" }
             val fromWallet = dao.savedFromWallet(goalId, walletId)
             require(amountMinor <= fromWallet) { "more than saved from this wallet" }
             dao.insertMove(GoalMoveEntity(goalId = goalId, walletId = walletId, amountMinor = -amountMinor, occurredAt = System.currentTimeMillis()))

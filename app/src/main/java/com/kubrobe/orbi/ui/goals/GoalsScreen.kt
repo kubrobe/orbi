@@ -40,11 +40,13 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.core.spring
 import androidx.compose.ui.graphics.graphicsLayer
 import com.kubrobe.orbi.ui.components.rememberHaptics
-import com.kubrobe.orbi.ui.components.SparkBurst
 import com.kubrobe.orbi.ui.theme.LocalReducedMotion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -139,8 +141,10 @@ fun GoalsScreen(
             }
         }
         itemsIndexed(state.goals, key = { _, it -> it.goal.goal.id }) { index, item ->
+            val linked = item.goal.goal.walletId?.let { id -> state.wallets.firstOrNull { it.wallet.id == id } }
             GoalCard(
                 item = item,
+                followedWallet = linked?.let { walletName(it.wallet) },
                 onAdd = { movingGoalId = item.goal.goal.id; moveKind = MoveKind.ADD },
                 onTakeOut = { movingGoalId = item.goal.goal.id; moveKind = MoveKind.TAKE_OUT },
                 onEdit = { editingId = item.goal.goal.id },
@@ -153,9 +157,10 @@ fun GoalsScreen(
         val existing = state.goals.firstOrNull { it.goal.goal.id == editingId }
         GoalEditorDialog(
             existing = existing,
+            wallets = state.wallets,
             onDismiss = { editingId = -1L },
-            onSave = { name, target, currency, deadline, icon, color, showError ->
-                viewModel.save(existing?.goal?.goal?.id, name, target, currency, deadline, icon, color) { ok ->
+            onSave = { name, target, currency, deadline, icon, color, walletId, showError ->
+                viewModel.save(existing?.goal?.goal?.id, name, target, currency, deadline, icon, color, walletId) { ok ->
                     if (ok) {
                         editingId = -1L
                         scope.launch { snackbar.showSnackbar(msgSaved) }
@@ -208,7 +213,7 @@ fun goalRingDescription(item: GoalItem): String =
     stringResource(R.string.cd_goal_ring, (item.progress.fraction * 100).roundToInt())
 
 @Composable
-private fun GoalCard(item: GoalItem, onAdd: () -> Unit, onTakeOut: () -> Unit, onEdit: () -> Unit, modifier: Modifier = Modifier) {
+private fun GoalCard(item: GoalItem, followedWallet: String?, onAdd: () -> Unit, onTakeOut: () -> Unit, onEdit: () -> Unit, modifier: Modifier = Modifier) {
     val g = LocalGlass.current
     val goal = item.goal.goal
     val tint = accentFor(goal.colorIndex)
@@ -241,7 +246,7 @@ private fun GoalCard(item: GoalItem, onAdd: () -> Unit, onTakeOut: () -> Unit, o
                     size = 64.dp,
                     modifier = Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value },
                 )
-                SparkBurst(burst, tint, Modifier.size(64.dp), reduced)
+                CalmGlow(burst, tint, Modifier.size(64.dp), reduced)
                 }
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
@@ -252,6 +257,13 @@ private fun GoalCard(item: GoalItem, onAdd: () -> Unit, onTakeOut: () -> Unit, o
                         color = g.textPrimary,
                     )
                     Text(goalStatusLine(item), style = MaterialTheme.typography.bodySmall, color = if (item.progress.overdue) g.expense else g.textSecondary)
+                    if (followedWallet != null) {
+                        Text(
+                            stringResource(R.string.goal_follows_wallet, followedWallet),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = g.textSecondary,
+                        )
+                    }
                     goal.deadlineEpochDay?.let {
                         Text(
                             stringResource(R.string.goal_by_date, dateLabel(LocalDate.ofEpochDay(it))),
@@ -264,6 +276,7 @@ private fun GoalCard(item: GoalItem, onAdd: () -> Unit, onTakeOut: () -> Unit, o
                     Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.goal_edit_named, goal.name), tint = g.textSecondary)
                 }
             }
+            if (goal.walletId == null) {
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
@@ -277,7 +290,31 @@ private fun GoalCard(item: GoalItem, onAdd: () -> Unit, onTakeOut: () -> Unit, o
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 ) { Text(stringResource(R.string.goal_add_money)) }
             }
+            }
         }
+    }
+}
+
+/** One soft ring that widens and fades when a goal is reached. Nothing at all with reduced motion. */
+@Composable
+private fun CalmGlow(trigger: Int, color: Color, modifier: Modifier, reduced: Boolean) {
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(trigger) {
+        if (trigger == 0 || reduced) return@LaunchedEffect
+        progress.snapTo(0f)
+        progress.animateTo(1f, tween(durationMillis = 1400, easing = FastOutSlowInEasing))
+    }
+    val p = progress.value
+    if (p > 0f && p < 1f) {
+        Box(
+            modifier
+                .graphicsLayer {
+                    scaleX = 1f + 0.35f * p
+                    scaleY = 1f + 0.35f * p
+                    alpha = (1f - p) * 0.55f
+                }
+                .border(3.dp, color, CircleShape)
+        )
     }
 }
 
@@ -369,8 +406,9 @@ private fun MoveMoneyDialog(
 @Composable
 private fun GoalEditorDialog(
     existing: GoalItem?,
+    wallets: List<WalletWithBalance>,
     onDismiss: () -> Unit,
-    onSave: (String, Long, CurrencyCode, LocalDate?, String, Int, showError: () -> Unit) -> Unit,
+    onSave: (String, Long, CurrencyCode, LocalDate?, String, Int, Long?, showError: () -> Unit) -> Unit,
     onDelete: (() -> Unit)?,
 ) {
     val g = LocalGlass.current
@@ -382,6 +420,7 @@ private fun GoalEditorDialog(
     var deadlineDay by rememberSaveable { mutableStateOf(goal?.deadlineEpochDay ?: -1L) }
     var iconKey by rememberSaveable { mutableStateOf(goal?.iconKey ?: GoalRepository.ICON_KEYS.first()) }
     var colorIndex by rememberSaveable { mutableStateOf(goal?.colorIndex ?: 3) }
+    var walletId by rememberSaveable { mutableStateOf(goal?.walletId ?: -1L) }
     var picking by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var nameError by remember { mutableStateOf(false) }
@@ -389,6 +428,9 @@ private fun GoalEditorDialog(
     var saveError by remember { mutableStateOf(false) }
     // Saved money is in the goal's currency, so it can't change once money is in it.
     val currencyLocked = (existing?.goal?.savedMinor ?: 0L) != 0L
+    // A goal that already holds hand-made deposits can't switch to following a wallet (they'd vanish from the ring).
+    val linkLocked = existing != null && goal?.walletId == null && existing.goal.savedMinor != 0L
+    val linkable = wallets.filter { it.wallet.currency == currency }
     val deadline = deadlineDay.takeIf { it >= 0 }?.let(LocalDate::ofEpochDay)
 
     AlertDialog(
@@ -411,7 +453,12 @@ private fun GoalEditorDialog(
                 Text(stringResource(R.string.wallet_currency), style = MaterialTheme.typography.labelLarge, color = g.textSecondary)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CurrencyCode.entries.forEach { c ->
-                        GlassChip(c.name, selected = c == currency, onClick = { if (!currencyLocked) currency = c })
+                        GlassChip(c.name, selected = c == currency, onClick = {
+                            if (!currencyLocked) {
+                                currency = c
+                                if (wallets.firstOrNull { it.wallet.id == walletId }?.wallet?.currency != c) walletId = -1L
+                            }
+                        })
                     }
                 }
                 if (currencyLocked) Text(stringResource(R.string.goal_currency_locked), style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
@@ -422,6 +469,18 @@ private fun GoalEditorDialog(
                     currency = currency,
                     error = if (amountError) stringResource(R.string.error_amount) else null,
                 )
+                Text(stringResource(R.string.goal_wallet_link), style = MaterialTheme.typography.labelLarge, color = g.textSecondary)
+                if (linkLocked) {
+                    Text(stringResource(R.string.goal_wallet_link_locked), style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
+                } else {
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        GlassChip(stringResource(R.string.goal_wallet_none), selected = walletId < 0, onClick = { walletId = -1L })
+                        linkable.forEach { w ->
+                            GlassChip(walletName(w.wallet), selected = w.wallet.id == walletId, onClick = { walletId = w.wallet.id }, icon = walletIcon(w.wallet.type))
+                        }
+                    }
+                    if (walletId >= 0) Text(stringResource(R.string.goal_wallet_help), style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
+                }
                 OutlinedButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                     Icon(Icons.Rounded.CalendarMonth, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
@@ -464,7 +523,7 @@ private fun GoalEditorDialog(
                 amountError = minor == null || minor <= 0L
                 saveError = false
                 if (!nameError && !amountError && minor != null) {
-                    onSave(name, minor, currency, deadline, iconKey, colorIndex) { saveError = true }
+                    onSave(name, minor, currency, deadline, iconKey, colorIndex, walletId.takeIf { it >= 0 && !linkLocked }) { saveError = true }
                 }
             }) { Text(stringResource(R.string.action_save)) }
         },

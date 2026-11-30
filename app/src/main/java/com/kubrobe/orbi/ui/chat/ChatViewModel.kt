@@ -8,6 +8,7 @@ import com.kubrobe.orbi.data.OrbiRepository
 import com.kubrobe.orbi.data.ai.AiClient
 import com.kubrobe.orbi.data.ai.AiProblem
 import com.kubrobe.orbi.data.ai.AiResult
+import com.kubrobe.orbi.data.goals.GoalRepository
 import com.kubrobe.orbi.data.db.WalletType
 import com.kubrobe.orbi.data.planning.CategoryBudgetRepository
 import com.kubrobe.orbi.data.planning.computeCategoryProgress
@@ -17,9 +18,11 @@ import com.kubrobe.orbi.data.rates.RatesRepository
 import com.kubrobe.orbi.domain.AiContext
 import com.kubrobe.orbi.domain.BudgetMath
 import com.kubrobe.orbi.domain.CurrencyCode
+import com.kubrobe.orbi.domain.GoalMath
 import com.kubrobe.orbi.domain.Money
 import com.kubrobe.orbi.ui.components.categoryNameRes
 import com.kubrobe.orbi.ui.components.startMillis
+import com.kubrobe.orbi.ui.goals.withWalletProgress
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -58,6 +61,7 @@ class ChatViewModel(
     private val rates: RatesRepository,
     private val ai: AiClient,
     private val categoryBudgets: CategoryBudgetRepository,
+    private val goalRepository: GoalRepository,
 ) : AndroidViewModel(app) {
 
     private val _state = MutableStateFlow(ChatState())
@@ -141,6 +145,19 @@ class ChatViewModel(
             .mapNotNull { w -> table.convert(w.balanceMinor, w.wallet.currency, s.mainCurrency) }
             .sum()
             .let { Money.format(it, s.mainCurrency, uzs) }
+        // Goals: names leave the phone only with the same "share details" switch as notes; otherwise "Goal 1", "Goal 2".
+        val goalLines = goalRepository.goals.first().withWalletProgress(wallets).mapIndexed { i, gw ->
+            val goal = gw.goal
+            val p = GoalMath.progress(gw.savedMinor, goal.targetMinor, goal.deadlineEpochDay?.let(LocalDate::ofEpochDay), today)
+            val label = if (s.aiShareDetails) goal.name else "Goal ${i + 1}"
+            buildString {
+                append(label).append(": ").append(Money.format(p.saved, goal.currency, uzs))
+                append(" of ").append(Money.format(goal.targetMinor, goal.currency, uzs))
+                append(" (").append((p.fraction * 100).toInt()).append("%)")
+                goal.deadlineEpochDay?.let { append(", deadline ").append(LocalDate.ofEpochDay(it).format(DateTimeFormatter.ISO_LOCAL_DATE)) }
+                if (p.reached) append(", reached") else p.perMonth?.let { append(", about ").append(Money.format(it, goal.currency, uzs)).append(" a month needed") }
+            }
+        }
         val label = "${period.start.format(DateTimeFormatter.ISO_LOCAL_DATE)} to ${period.endExclusive.minusDays(1).format(DateTimeFormatter.ISO_LOCAL_DATE)}" +
             " (currency: ${if (s.mainCurrency == CurrencyCode.UZS) "so'm" else s.mainCurrency.name})"
         val limits = computeCategoryProgress(categoryBudgets.budgets.first(), expenses, table).map { p ->
@@ -148,6 +165,6 @@ class ChatViewModel(
             name(p.budget.categoryId) to
                 "${Money.format(p.progress.spentMinor, cur, uzs)} of ${Money.format(p.progress.limitMinor, cur, uzs)} (${(p.progress.fraction * 100).toInt()}%)"
         }
-        return AiContext.build(label, totals, budgetLine, details, balances, totalBalance, limits)
+        return AiContext.build(label, totals, budgetLine, details, balances, totalBalance, limits, goalLines)
     }
 }

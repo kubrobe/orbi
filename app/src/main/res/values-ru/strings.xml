@@ -346,6 +346,11 @@
     <string name="goal_name">Название</string>
     <string name="goal_name_hint">например, Новый ноутбук</string>
     <string name="goal_error_name">Дайте цели название.</string>
+    <string name="goal_wallet_link">Привязать к кошельку</string>
+    <string name="goal_wallet_none">Нет (вручную)</string>
+    <string name="goal_wallet_help">Прогресс следует за балансом этого кошелька, поэтому пополнять цель не нужно.</string>
+    <string name="goal_follows_wallet">Следует за «%1$s»</string>
+    <string name="goal_wallet_link_locked">Чтобы привязать кошелёк, сначала выведите накопленные деньги.</string>
     <string name="goal_currency_locked">Валюту нельзя изменить, пока в цели есть деньги.</string>
     <string name="goal_target">Нужная сумма</string>
     <string name="goal_deadline">Срок (необязательно)</string>
