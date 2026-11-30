@@ -9,6 +9,8 @@ import com.kubrobe.orbi.data.ai.AiClient
 import com.kubrobe.orbi.data.ai.AiProblem
 import com.kubrobe.orbi.data.ai.AiResult
 import com.kubrobe.orbi.data.db.WalletType
+import com.kubrobe.orbi.data.planning.CategoryBudgetRepository
+import com.kubrobe.orbi.data.planning.computeCategoryProgress
 import com.kubrobe.orbi.data.prefs.AppSettings
 import com.kubrobe.orbi.data.prefs.SettingsStore
 import com.kubrobe.orbi.data.rates.RatesRepository
@@ -55,6 +57,7 @@ class ChatViewModel(
     private val settings: SettingsStore,
     private val rates: RatesRepository,
     private val ai: AiClient,
+    private val categoryBudgets: CategoryBudgetRepository,
 ) : AndroidViewModel(app) {
 
     private val _state = MutableStateFlow(ChatState())
@@ -140,6 +143,11 @@ class ChatViewModel(
             .let { Money.format(it, s.mainCurrency, uzs) }
         val label = "${period.start.format(DateTimeFormatter.ISO_LOCAL_DATE)} to ${period.endExclusive.minusDays(1).format(DateTimeFormatter.ISO_LOCAL_DATE)}" +
             " (currency: ${if (s.mainCurrency == CurrencyCode.UZS) "so'm" else s.mainCurrency.name})"
-        return AiContext.build(label, totals, budgetLine, details, balances, totalBalance)
+        val limits = computeCategoryProgress(categoryBudgets.budgets.first(), expenses, table).map { p ->
+            val cur = p.budget.currency
+            name(p.budget.categoryId) to
+                "${Money.format(p.progress.spentMinor, cur, uzs)} of ${Money.format(p.progress.limitMinor, cur, uzs)} (${(p.progress.fraction * 100).toInt()}%)"
+        }
+        return AiContext.build(label, totals, budgetLine, details, balances, totalBalance, limits)
     }
 }

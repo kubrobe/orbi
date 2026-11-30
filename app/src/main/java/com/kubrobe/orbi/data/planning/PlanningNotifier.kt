@@ -24,8 +24,12 @@ import com.kubrobe.orbi.data.db.CategoryEntity
 import com.kubrobe.orbi.data.prefs.SettingsStore
 import com.kubrobe.orbi.data.rates.RatesRepository
 import com.kubrobe.orbi.domain.BudgetMath
+import com.kubrobe.orbi.domain.CategoryBudgetMath
+import com.kubrobe.orbi.domain.CurrencyCode
+import com.kubrobe.orbi.domain.LimitProgress
 import com.kubrobe.orbi.domain.LimitStatus
 import com.kubrobe.orbi.domain.Money
+import com.kubrobe.orbi.domain.sumInto
 import com.kubrobe.orbi.ui.components.categoryNameRes
 import com.kubrobe.orbi.ui.components.startMillis
 import kotlinx.coroutines.CancellationException
@@ -106,6 +110,16 @@ object PlanningNotifier {
         post(context, BUDGET_CHANNEL, 5000 + category.id.toInt(), title, leftText, LaunchAction.BUDGETS)
     }
 
+    /** Warning for the whole monthly budget (not one category). */
+    fun overallBudgetAlert(context: Context, status: LimitStatus, percent: Int, leftText: String) {
+        val title = if (status == LimitStatus.OVER) {
+            context.getString(R.string.budget_notif_total_over)
+        } else {
+            context.getString(R.string.budget_notif_total_warn, percent)
+        }
+        post(context, BUDGET_CHANNEL, 5899, title, leftText, LaunchAction.BUDGETS)
+    }
+
     fun debtsDue(context: Context, count: Int, lines: String) {
         val title = context.resources.getQuantityString(R.plurals.debt_notif_title, count, count)
         post(context, DEBT_CHANNEL, 5900, title, lines, LaunchAction.DEBTS)
@@ -117,6 +131,13 @@ object PlanningNotifier {
  * once more when it goes over. The last warned level is remembered per category and month, so a
  * restart never repeats a warning.
  */
+private data class WatchState(
+    val periodKey: Long,
+    val progress: List<CategoryBudgetProgress>,
+    val categories: List<CategoryEntity>,
+    val overall: Pair<LimitProgress, CurrencyCode>?,
+)
+
 object BudgetWatcher {
     private const val PREFS = "orbi_budget_alerts"
 
@@ -133,15 +154,23 @@ object BudgetWatcher {
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         scope.launch {
             try {
-                settings.settings.map { it.budgetStartDay }.distinctUntilChanged().flatMapLatest { startDay ->
-                    val period = BudgetMath.periodFor(LocalDate.now(), startDay)
+                settings.settings.distinctUntilChanged().flatMapLatest { s ->
+                    val period = BudgetMath.periodFor(LocalDate.now(), s.budgetStartDay)
                     combine(
                         budgets.budgets,
                         repository.expensesBetween(period.start.startMillis(), period.endExclusive.startMillis()),
                         rates.rates,
                         repository.allCategories,
-                    ) { b, e, r, c -> Triple(period.start.toEpochDay(), computeCategoryProgress(b, e, r), c) }
-                }.collect { (periodKey, progress, categories) ->
+                    ) { b, e, r, c ->
+                        val overall = if (s.hasBudget) {
+                            r.convert(s.budgetMinor, s.budgetCurrency, s.mainCurrency)?.takeIf { it > 0 }?.let { limit ->
+                                val spent = r.sumInto(s.mainCurrency, e.map { it.amountMinor to it.currency }).total
+                                CategoryBudgetMath.progress(limit, spent.coerceAtLeast(0)) to s.mainCurrency
+                            }
+                        } else null
+                        WatchState(period.start.toEpochDay(), computeCategoryProgress(b, e, r), c, overall)
+                    }
+                }.collect { (periodKey, progress, categories, overall) ->
                     val byId = categories.associateBy { it.id }
                     for (p in progress) {
                         val level = when (p.progress.status) { LimitStatus.OK -> 0; LimitStatus.WARN -> 1; LimitStatus.OVER -> 2 }
@@ -154,6 +183,20 @@ object BudgetWatcher {
                             PlanningNotifier.budgetAlert(
                                 app, category, p.progress.status,
                                 percent = (p.progress.fraction * 100).toInt().coerceAtMost(999),
+                                leftText = app.getString(R.string.budget_notif_left, left),
+                            )
+                        }
+                    }
+                    if (overall != null) {
+                        val (p, currency) = overall
+                        val level = when (p.status) { LimitStatus.OK -> 0; LimitStatus.WARN -> 1; LimitStatus.OVER -> 2 }
+                        val key = "total_$periodKey"
+                        if (level > prefs.getInt(key, 0)) {
+                            prefs.edit().putInt(key, level).apply()
+                            val left = Money.format(p.remainingMinor, currency, app.getString(R.string.currency_uzs))
+                            PlanningNotifier.overallBudgetAlert(
+                                app, p.status,
+                                percent = (p.fraction * 100).toInt().coerceAtMost(999),
                                 leftText = app.getString(R.string.budget_notif_left, left),
                             )
                         }

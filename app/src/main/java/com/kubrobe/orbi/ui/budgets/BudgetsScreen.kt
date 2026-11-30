@@ -1,5 +1,24 @@
 package com.kubrobe.orbi.ui.budgets
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.kubrobe.orbi.ui.components.IconBadge
+import com.kubrobe.orbi.ui.theme.GlassShapeLarge
+import com.kubrobe.orbi.ui.theme.LocalReducedMotion
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -48,7 +67,6 @@ import com.kubrobe.orbi.ui.components.dateLabel
 import com.kubrobe.orbi.ui.components.enterAnimation
 import com.kubrobe.orbi.ui.components.money
 import com.kubrobe.orbi.ui.components.plainAmount
-import com.kubrobe.orbi.ui.goals.GoalRing
 import com.kubrobe.orbi.ui.theme.GlassCard
 import com.kubrobe.orbi.ui.theme.LocalGlass
 import com.kubrobe.orbi.ui.theme.accentFor
@@ -65,6 +83,7 @@ fun BudgetsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val g = LocalGlass.current
     var editingCategoryId by rememberSaveable { mutableStateOf(-1L) }
+    var editingTotal by rememberSaveable { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -78,6 +97,11 @@ fun BudgetsScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = g.textSecondary,
             )
+        }
+        if (state.loaded) {
+            item(key = "total") {
+                TotalBudgetCard(state.overall, state.mainCurrency, onClick = { editingTotal = true }, modifier = Modifier.enterAnimation(0))
+            }
         }
         if (state.loaded && state.rows.none { it.item != null }) {
             item(key = "empty") {
@@ -93,6 +117,17 @@ fun BudgetsScreen(
             val index = state.rows.indexOf(row)
             BudgetRowCard(row, onClick = { editingCategoryId = row.category.id }, modifier = Modifier.enterAnimation(index + 1).animateItem())
         }
+    }
+
+    if (editingTotal) {
+        TotalBudgetDialog(
+            currency = state.mainCurrency,
+            currentMinor = state.overall?.progress?.limitMinor,
+            onDismiss = { editingTotal = false },
+            onSave = { minor, showError ->
+                viewModel.setOverall(minor, state.mainCurrency) { ok -> if (ok) editingTotal = false else showError() }
+            },
+        )
     }
 
     val editing = state.rows.firstOrNull { it.category.id == editingCategoryId }
@@ -119,53 +154,168 @@ private fun statusColor(status: LimitStatus): Color {
 }
 
 @Composable
+private fun TotalBudgetCard(overall: OverallBudget?, currency: CurrencyCode, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val g = LocalGlass.current
+    GlassCard(modifier.fillMaxWidth(), shape = GlassShapeLarge, onClick = onClick) {
+        if (overall == null) {
+            Column(Modifier.padding(20.dp)) {
+                Text(stringResource(R.string.budget_total_title), style = MaterialTheme.typography.titleSmall, color = g.textPrimary)
+                Text(stringResource(R.string.budget_total_empty), style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
+                Text(stringResource(R.string.budget_set), style = MaterialTheme.typography.labelLarge, color = g.accent, modifier = Modifier.padding(top = 8.dp))
+            }
+        } else {
+            val p = overall.progress
+            val color = statusColor(p.status)
+            val percent = (p.fraction * 100).toInt()
+            Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                BudgetRing(p.fraction, color, g.glassBorderBottom, stringResource(R.string.budget_cd_used, percent)) {
+                    Text("$percent%", style = MaterialTheme.typography.headlineSmall.tabular(), color = g.textPrimary)
+                }
+                Spacer(Modifier.height(12.dp))
+                Text(stringResource(R.string.budget_total_title), style = MaterialTheme.typography.labelLarge, color = g.textSecondary)
+                Text(
+                    stringResource(R.string.budget_spent_of, money(p.spentMinor, currency), money(p.limitMinor, currency)),
+                    style = MaterialTheme.typography.titleMedium.tabular(),
+                    color = g.textPrimary,
+                )
+                val note = when (p.status) {
+                    LimitStatus.OK -> stringResource(R.string.budget_left, money(p.remainingMinor, currency))
+                    LimitStatus.WARN -> stringResource(R.string.budget_warn_left, CategoryBudgetMath.WARN_PERCENT, money(p.remainingMinor, currency))
+                    LimitStatus.OVER -> stringResource(R.string.budget_over_by, money(-p.remainingMinor, currency))
+                }
+                Text(note, style = MaterialTheme.typography.labelMedium, color = color)
+                if (overall.missingRates) {
+                    Text(stringResource(R.string.budget_missing_rates), style = MaterialTheme.typography.labelSmall, color = g.textSecondary)
+                }
+            }
+        }
+    }
+}
+
+/** Big progress ring; [center] is drawn in the middle. [description] is read by TalkBack. */
+@Composable
+private fun BudgetRing(fraction: Float, color: Color, track: Color, description: String, center: @Composable () -> Unit) {
+    val reduced = LocalReducedMotion.current
+    val animated by animateColorAsState(color, label = "ringColor")
+    val progress by animateFloatAsState(
+        targetValue = fraction.coerceIn(0f, 1f),
+        animationSpec = if (reduced) spring(stiffness = 10_000f) else spring(dampingRatio = 0.85f, stiffness = 50f),
+        label = "totalRing",
+    )
+    Box(Modifier.size(132.dp).semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(132.dp)) {
+            val w = 12.dp.toPx()
+            val inset = w / 2
+            val arc = Size(size.width - w, size.height - w)
+            drawArc(track, -90f, 360f, false, Offset(inset, inset), arc, style = Stroke(w, cap = StrokeCap.Round))
+            if (progress > 0f) {
+                drawArc(animated, -90f, 360f * progress, false, Offset(inset, inset), arc, style = Stroke(w, cap = StrokeCap.Round))
+            }
+        }
+        center()
+    }
+}
+
+/** Slim progress bar; the colour never carries the status alone (the row also says it in words). */
+@Composable
+private fun SlimBar(fraction: Float, color: Color, track: Color, modifier: Modifier = Modifier) {
+    val reduced = LocalReducedMotion.current
+    val animatedColor by animateColorAsState(color, label = "barColor")
+    val progress by animateFloatAsState(
+        targetValue = fraction.coerceIn(0f, 1f),
+        animationSpec = if (reduced) spring(stiffness = 10_000f) else spring(dampingRatio = 0.9f, stiffness = 80f),
+        label = "slimBar",
+    )
+    Box(modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(track)) {
+        Box(Modifier.fillMaxWidth(progress).height(6.dp).clip(RoundedCornerShape(3.dp)).background(animatedColor))
+    }
+}
+
+@Composable
 private fun BudgetRowCard(row: BudgetRow, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val g = LocalGlass.current
     val item = row.item
     GlassCard(modifier.fillMaxWidth(), onClick = onClick) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconBadge(categoryIcon(row.category.iconKey), if (item != null) statusColor(item.progress.status) else g.textSecondary)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(categoryName(row.category), style = MaterialTheme.typography.titleSmall, color = g.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (item != null) {
+                        Text(
+                            stringResource(R.string.budget_spent_of, money(item.progress.spentMinor, item.budget.currency), money(item.progress.limitMinor, item.budget.currency)),
+                            style = MaterialTheme.typography.bodySmall.tabular(),
+                            color = g.textSecondary,
+                        )
+                    } else {
+                        Text(stringResource(R.string.budget_no_limit), style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
+                    }
+                }
+                if (item != null) {
+                    Text("${(item.progress.fraction * 100).toInt()}%", style = MaterialTheme.typography.titleMedium.tabular(), color = statusColor(item.progress.status))
+                } else {
+                    Text(stringResource(R.string.budget_set), style = MaterialTheme.typography.labelLarge, color = g.accent)
+                }
+            }
             if (item != null) {
                 val p = item.progress
                 val color = statusColor(p.status)
-                val percent = (p.fraction * 100).toInt()
-                GoalRing(
-                    fraction = p.fraction,
-                    color = color,
-                    track = g.glassBorderTop,
-                    icon = categoryIcon(row.category.iconKey),
-                    description = stringResource(R.string.budget_cd_used, percent),
-                )
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(categoryName(row.category), style = MaterialTheme.typography.titleSmall, color = g.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(
-                        stringResource(R.string.budget_spent_of, money(p.spentMinor, item.budget.currency), money(p.limitMinor, item.budget.currency)),
-                        style = MaterialTheme.typography.bodySmall.tabular(),
-                        color = g.textSecondary,
-                    )
-                    // Status is also said in words, never by colour alone.
-                    val note = when (p.status) {
-                        LimitStatus.OK -> stringResource(R.string.budget_left, money(p.remainingMinor, item.budget.currency))
-                        LimitStatus.WARN -> stringResource(R.string.budget_warn_left, CategoryBudgetMath.WARN_PERCENT, money(p.remainingMinor, item.budget.currency))
-                        LimitStatus.OVER -> stringResource(R.string.budget_over_by, money(-p.remainingMinor, item.budget.currency))
-                    }
-                    Text(note, style = MaterialTheme.typography.labelMedium, color = color)
-                    if (item.missingRates) {
-                        Text(stringResource(R.string.budget_missing_rates), style = MaterialTheme.typography.labelSmall, color = g.textSecondary)
-                    }
+                SlimBar(p.fraction, color, g.glassBorderBottom, Modifier.padding(top = 12.dp))
+                // Status is also said in words, never by colour alone.
+                val note = when (p.status) {
+                    LimitStatus.OK -> stringResource(R.string.budget_left, money(p.remainingMinor, item.budget.currency))
+                    LimitStatus.WARN -> stringResource(R.string.budget_warn_left, CategoryBudgetMath.WARN_PERCENT, money(p.remainingMinor, item.budget.currency))
+                    LimitStatus.OVER -> stringResource(R.string.budget_over_by, money(-p.remainingMinor, item.budget.currency))
                 }
-                Text("$percent%", style = MaterialTheme.typography.titleMedium.tabular(), color = color)
-            } else {
-                GoalRing(0f, g.textSecondary, g.glassBorderTop, categoryIcon(row.category.iconKey), categoryName(row.category))
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(categoryName(row.category), style = MaterialTheme.typography.titleSmall, color = g.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(stringResource(R.string.budget_no_limit), style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
+                Text(note, style = MaterialTheme.typography.labelMedium, color = color, modifier = Modifier.padding(top = 6.dp))
+                if (item.missingRates) {
+                    Text(stringResource(R.string.budget_missing_rates), style = MaterialTheme.typography.labelSmall, color = g.textSecondary)
                 }
-                Text(stringResource(R.string.budget_set), style = MaterialTheme.typography.labelLarge, color = g.accent)
             }
         }
     }
+}
+
+@Composable
+private fun TotalBudgetDialog(
+    currency: CurrencyCode,
+    currentMinor: Long?,
+    onDismiss: () -> Unit,
+    onSave: (Long, showError: () -> Unit) -> Unit,
+) {
+    var text by rememberSaveable { mutableStateOf(currentMinor?.let { plainAmount(it, currency) } ?: "") }
+    var error by remember { mutableStateOf<String?>(null) }
+    val errAmount = stringResource(R.string.error_amount)
+    val errSave = stringResource(R.string.budget_error_save)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.budget_total_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                AmountField(
+                    value = text,
+                    onValueChange = { text = it; error = null },
+                    label = stringResource(R.string.budget_monthly_limit),
+                    currency = currency,
+                    error = error,
+                    helper = stringResource(R.string.budget_total_help, CategoryBudgetMath.WARN_PERCENT),
+                )
+                if (currentMinor != null) {
+                    TextButton(onClick = { onSave(0L) { error = errSave } }) {
+                        Text(stringResource(R.string.budget_remove), color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val minor = Money.parseInput(text, currency)
+                if (minor == null || minor <= 0L) error = errAmount else onSave(minor) { error = errSave }
+            }) { Text(stringResource(R.string.action_save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }
 
 @Composable
