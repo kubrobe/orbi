@@ -414,9 +414,14 @@
     <string name="budget_remove">Limitni olib tashlash</string>
     <string name="budget_error_save">Limitni saqlab bo‘lmadi. Qayta urinib ko‘ring.</string>
     <string name="budget_channel">Kategoriya byudjetlari</string>
-    <string name="budget_channel_help">Kategoriya oylik limitning 80% iga yetganda ogohlantiradi</string>
+    <string name="budget_channel_help">Toifa yoki umumiy byudjet oylik limitning 80% iga yetganda ogohlantiradi</string>
     <string name="budget_notif_warn">%1$s: limitning %2$d%% ishlatildi</string>
     <string name="budget_notif_over">%1$s: limitdan oshdi</string>
+    <string name="budget_total_title">Umumiy byudjet</string>
+    <string name="budget_total_empty">Shu oydagi barcha xarajatlar uchun bitta limit qo‘ying.</string>
+    <string name="budget_total_help">Orbi %1$d%% da va limitdan oshganda ogohlantiradi. Summa asosiy valyutada.</string>
+    <string name="budget_notif_total_warn">Umumiy byudjet: %1$d%% ishlatildi</string>
+    <string name="budget_notif_total_over">Umumiy byudjet: limitdan oshdi</string>
     <string name="budget_notif_left">Shu oyda qoldi: %1$s</string>
     <string name="debt_channel">Qarzlar</string>
     <string name="debt_channel_help">Kimdir sizga yoki siz kimgadir qaytarishi kerak bo‘lganda eslatadi</string>

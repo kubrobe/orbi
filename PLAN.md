@@ -49,6 +49,12 @@ AGP 8.7.3 · Kotlin 2.1.0 · KSP 2.1.0-1.0.29 · Compose BOM 2024.12.01 · Room 
 - D UI: swipe edit/delete with undo, edit a transaction, wallet detail with shared-element card, orbit pull-to-refresh, gold confetti when a month ends under budget, animated Stats charts, gold widget.
 - Not verified on a device: SMS delivery, camera, file pickers, restore, shared transition and swipe feel. Day 5 (cloud backup, AI proxy) comes after this lands.
 
+## Budgets and alerts (PR on branch budgets-overview)
+- Budgets screen: big ring for the total monthly budget (tap to set/clear, in the main currency) + slim animated bars per category. Colours: accent, amber from 80%, red when over (always also said in words).
+- 80% and over-limit phone notifications now cover the total budget too (BudgetWatcher; same channel). In-app warning stays on the cards.
+- AI chat context includes each category limit (spent of limit). Widget already shows the total budget ring.
+- Not built: rollover (decision: resets each month).
+
 ## Rules
 - Follow `design-system/MASTER.md` and the `ui-ux-pro-max-mobile` checklist.
 - Validate in the repository layer, not only in the UI.

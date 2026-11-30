@@ -10,6 +10,9 @@ import com.kubrobe.orbi.data.planning.computeCategoryProgress
 import com.kubrobe.orbi.data.prefs.SettingsStore
 import com.kubrobe.orbi.data.rates.RatesRepository
 import com.kubrobe.orbi.domain.BudgetMath
+import com.kubrobe.orbi.domain.CategoryBudgetMath
+import com.kubrobe.orbi.domain.LimitProgress
+import com.kubrobe.orbi.domain.sumInto
 import com.kubrobe.orbi.domain.CurrencyCode
 import com.kubrobe.orbi.ui.components.startMillis
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -25,8 +28,13 @@ import java.time.LocalDate
 
 data class BudgetRow(val category: CategoryEntity, val item: CategoryBudgetProgress?)
 
+/** The whole monthly budget (set in the main currency), shown as the big ring. */
+data class OverallBudget(val progress: LimitProgress, val missingRates: Boolean)
+
 data class BudgetsUiState(
     val loaded: Boolean = false,
+    val overall: OverallBudget? = null,
+    val mainCurrency: CurrencyCode = CurrencyCode.UZS,
     val rows: List<BudgetRow> = emptyList(),
     val periodStart: LocalDate = LocalDate.now(),
     /** Last day of the budget month (inclusive). */
@@ -41,11 +49,12 @@ class BudgetsViewModel(
     rates: RatesRepository,
 ) : ViewModel() {
 
+    private val store = settings
+
     val uiState: StateFlow<BudgetsUiState> = settings.settings
-        .map { it.budgetStartDay }
         .distinctUntilChanged()
-        .flatMapLatest { startDay ->
-            val period = BudgetMath.periodFor(LocalDate.now(), startDay)
+        .flatMapLatest { s ->
+            val period = BudgetMath.periodFor(LocalDate.now(), s.budgetStartDay)
             combine(
                 repository.activeCategories,
                 budgets.budgets,
@@ -56,7 +65,12 @@ class BudgetsViewModel(
                 val rows = categories.map { BudgetRow(it, progress[it.id]) }
                     // Categories with a limit first, the most used on top.
                     .sortedWith(compareBy<BudgetRow> { it.item == null }.thenByDescending { it.item?.progress?.fraction ?: 0f })
-                BudgetsUiState(true, rows, period.start, period.endExclusive.minusDays(1))
+                val limit = if (s.hasBudget) r.convert(s.budgetMinor, s.budgetCurrency, s.mainCurrency) else null
+                val overall = limit?.takeIf { it > 0 }?.let {
+                    val spent = r.sumInto(s.mainCurrency, expenses.map { tx -> tx.amountMinor to tx.currency })
+                    OverallBudget(CategoryBudgetMath.progress(it, spent.total.coerceAtLeast(0)), spent.missingRates)
+                }
+                BudgetsUiState(true, overall, s.mainCurrency, rows, period.start, period.endExclusive.minusDays(1))
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BudgetsUiState())
@@ -64,6 +78,13 @@ class BudgetsViewModel(
     fun setLimit(categoryId: Long, limitMinor: Long, currency: CurrencyCode, onResult: (Boolean) -> Unit) {
         viewModelScope.launch {
             onResult(runCatching { budgets.set(categoryId, limitMinor, currency) }.isSuccess)
+        }
+    }
+
+    /** Saves the whole monthly budget in the main currency; 0 turns it off. */
+    fun setOverall(minor: Long, currency: CurrencyCode, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            onResult(runCatching { store.setBudget(minor, currency) }.isSuccess)
         }
     }
 

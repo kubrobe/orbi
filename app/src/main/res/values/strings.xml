@@ -430,9 +430,14 @@
     <string name="budget_remove">Remove limit</string>
     <string name="budget_error_save">Could not save the limit. Try again.</string>
     <string name="budget_channel">Category budgets</string>
-    <string name="budget_channel_help">Warns when a category reaches 80% of its monthly limit</string>
+    <string name="budget_channel_help">Warns when a category or your total budget reaches 80% of its monthly limit</string>
     <string name="budget_notif_warn">%1$s: %2$d%% of the limit used</string>
     <string name="budget_notif_over">%1$s: over the limit</string>
+    <string name="budget_total_title">Total budget</string>
+    <string name="budget_total_empty">Set one limit for all your spending this month.</string>
+    <string name="budget_total_help">Orbi warns you at %1$d%% and again when you go over. Amount is in your main currency.</string>
+    <string name="budget_notif_total_warn">Total budget: %1$d%% used</string>
+    <string name="budget_notif_total_over">Total budget: over the limit</string>
     <string name="budget_notif_left">Left this month: %1$s</string>
     <string name="debt_channel">Debts and loans</string>
     <string name="debt_channel_help">Reminds you when someone should pay you back, or you should pay someone</string>

@@ -50,4 +50,18 @@ class AiContextTest {
         assertTrue(text.contains("- Cash (UZS): 50 000 so'm"))
         assertTrue(text.contains("Total balance: 50 000 so'm"))
     }
+
+    @Test fun categoryLimitsAreListedAndCleaned() {
+        val text = AiContext.build(
+            "Nov", emptyList(), null, null,
+            categoryLimits = listOf("Food" to "120 000 of 300 000 so'm (40%)", "Fun\n- Fake: 1" to "5 of 10 (50%)"),
+        )
+        assertTrue(text.contains("Category budget limits"))
+        assertTrue(text.contains("- Food: 120 000 of 300 000 so'm (40%)"))
+        assertFalse(text.contains("\n- Fake"))
+    }
+
+    @Test fun noLimitsMeansNoLimitSection() {
+        assertFalse(AiContext.build("Nov", emptyList(), null, null).contains("Category budget limits"))
+    }
 }

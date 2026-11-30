@@ -424,9 +424,14 @@
     <string name="budget_remove">Убрать лимит</string>
     <string name="budget_error_save">Не удалось сохранить лимит. Попробуйте ещё раз.</string>
     <string name="budget_channel">Бюджеты по категориям</string>
-    <string name="budget_channel_help">Предупреждает, когда категория достигла 80% месячного лимита</string>
+    <string name="budget_channel_help">Предупреждает, когда категория или общий бюджет достигает 80% месячного лимита</string>
     <string name="budget_notif_warn">%1$s: использовано %2$d%% лимита</string>
     <string name="budget_notif_over">%1$s: лимит превышен</string>
+    <string name="budget_total_title">Общий бюджет</string>
+    <string name="budget_total_empty">Задайте один лимит на все траты этого месяца.</string>
+    <string name="budget_total_help">Orbi предупредит при %1$d%% и ещё раз при превышении. Сумма в основной валюте.</string>
+    <string name="budget_notif_total_warn">Общий бюджет: использовано %1$d%%</string>
+    <string name="budget_notif_total_over">Общий бюджет: лимит превышен</string>
     <string name="budget_notif_left">Осталось в этом месяце: %1$s</string>
     <string name="debt_channel">Долги</string>
     <string name="debt_channel_help">Напоминает, когда кто-то должен вернуть вам или вы должны вернуть</string>
