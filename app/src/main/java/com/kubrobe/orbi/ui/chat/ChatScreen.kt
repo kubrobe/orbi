@@ -1,6 +1,24 @@
 package com.kubrobe.orbi.ui.chat
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
+import com.kubrobe.orbi.ui.theme.LocalReducedMotion
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -80,8 +98,15 @@ fun ChatScreen(
         input = ""
     }
 
-    Column(Modifier.fillMaxSize().padding(contentPadding).imePadding()) {
-        BackTopBar(stringResource(R.string.chat_title), onBack)
+    val reduced = LocalReducedMotion.current
+    val side = contentPadding.calculateStartPadding(LocalLayoutDirection.current)
+    val sideMod = Modifier.padding(horizontal = side)
+    Column(
+        Modifier.fillMaxSize()
+            .padding(top = contentPadding.calculateTopPadding(), bottom = contentPadding.calculateBottomPadding())
+            .imePadding(),
+    ) {
+        Box(sideMod) { BackTopBar(stringResource(R.string.chat_title), onBack) }
         if (!configured) {
             EmptyState(
                 icon = Icons.Rounded.AutoAwesome,
@@ -94,7 +119,7 @@ fun ChatScreen(
         // One quiet line instead of a paragraph; tap to read exactly what is sent.
         var privacyOpen by rememberSaveable { mutableStateOf(false) }
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { privacyOpen = !privacyOpen }.padding(vertical = 6.dp),
+            sideMod.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { privacyOpen = !privacyOpen }.padding(vertical = 6.dp),
             verticalAlignment = Alignment.Top,
         ) {
             Icon(Icons.Rounded.Lock, contentDescription = null, tint = g.textSecondary, modifier = Modifier.size(14.dp).padding(top = 2.dp))
@@ -114,7 +139,7 @@ fun ChatScreen(
             state = listState,
             modifier = Modifier.weight(1f).fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(vertical = 8.dp),
+            contentPadding = PaddingValues(start = side, end = side, top = 8.dp, bottom = 8.dp),
         ) {
             if (state.messages.isEmpty()) {
                 item(key = "hello") {
@@ -123,8 +148,14 @@ fun ChatScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
+                        val pulse by rememberInfiniteTransition(label = "pulse").animateFloat(
+                            initialValue = 1f,
+                            targetValue = if (reduced) 1f else 1.08f,
+                            animationSpec = infiniteRepeatable(tween(1600, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+                            label = "pulseScale",
+                        )
                         Box(
-                            Modifier.size(56.dp).clip(CircleShape).background(g.accent.copy(alpha = 0.14f)),
+                            Modifier.size(56.dp).scale(pulse).clip(CircleShape).background(g.accent.copy(alpha = 0.14f)),
                             contentAlignment = Alignment.Center,
                         ) { Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = g.accent, modifier = Modifier.size(28.dp)) }
                         Text(
@@ -138,26 +169,28 @@ fun ChatScreen(
                 }
             }
             items(state.messages.size, key = { it }) { i ->
-                when (val m = state.messages[i]) {
-                    is ChatMessage.Mine -> Bubble(m.text, mine = true)
-                    is ChatMessage.Answer -> Bubble(m.text, mine = false)
-                    is ChatMessage.Problem -> Bubble(stringResource(aiProblemRes(m.problem)), mine = false, error = true)
+                Appear(reduced) {
+                    when (val m = state.messages[i]) {
+                        is ChatMessage.Mine -> Bubble(m.text, mine = true)
+                        is ChatMessage.Answer -> Bubble(m.text, mine = false)
+                        is ChatMessage.Problem -> Bubble(stringResource(aiProblemRes(m.problem)), mine = false, error = true)
+                    }
                 }
             }
             if (state.sending) {
-                item(key = "typing") { Bubble(stringResource(R.string.review_ai_thinking), mine = false, subtle = true) }
+                item(key = "typing") { Appear(reduced) { Bubble("", mine = false, typing = true) } }
             }
         }
         // Quick questions: one tap, always within reach above the input.
         if (!state.sending) {
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(vertical = 6.dp),
+                contentPadding = PaddingValues(horizontal = side, vertical = 6.dp),
             ) {
                 items(ideas) { text -> GlassChip(text, selected = false, onClick = { submit(text) }) }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(sideMod.fillMaxWidth().padding(top = 4.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = input,
                 onValueChange = { input = it.take(500) },
@@ -179,10 +212,12 @@ fun ChatScreen(
             )
             Spacer(Modifier.width(8.dp))
             val canSend = input.isNotBlank() && !state.sending
+            val sendBg by animateColorAsState(if (canSend) g.accent else g.glassFillBottom, label = "sendBg")
+            val sendScale by animateFloatAsState(if (canSend) 1f else 0.9f, spring(dampingRatio = 0.5f), label = "sendScale")
             IconButton(
                 onClick = { submit(input) },
                 enabled = canSend,
-                modifier = Modifier.size(52.dp).clip(CircleShape).background(if (canSend) g.accent else g.glassFillBottom),
+                modifier = Modifier.size(52.dp).scale(sendScale).clip(CircleShape).background(sendBg),
             ) {
                 Icon(
                     Icons.AutoMirrored.Rounded.Send,
@@ -195,7 +230,7 @@ fun ChatScreen(
 }
 
 @Composable
-private fun Bubble(text: String, mine: Boolean, error: Boolean = false, subtle: Boolean = false) {
+private fun Bubble(text: String, mine: Boolean, error: Boolean = false, typing: Boolean = false) {
     val g = LocalGlass.current
     val shape = RoundedCornerShape(
         topStart = 20.dp, topEnd = 20.dp,
@@ -216,14 +251,60 @@ private fun Bubble(text: String, mine: Boolean, error: Boolean = false, subtle: 
                 .background(if (mine) g.accent.copy(alpha = 0.20f) else g.glassFillTop)
                 .border(1.dp, if (mine) g.accent.copy(alpha = 0.30f) else g.glassBorderTop, shape),
         ) {
-            SelectionContainer {
+            if (typing) {
+                TypingDots(Modifier.padding(horizontal = 16.dp, vertical = 16.dp))
+            } else SelectionContainer {
                 Text(
                     text,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = if (error) g.expense else if (subtle) g.textSecondary else g.textPrimary,
+                    color = if (error) g.expense else g.textPrimary,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                 )
             }
+        }
+    }
+}
+
+/** Fades and slides a new message in. Messages are only ever appended, so this plays once per message. */
+@Composable
+private fun Appear(reduced: Boolean, content: @Composable () -> Unit) {
+    var shown by remember { mutableStateOf(reduced) }
+    LaunchedEffect(Unit) { shown = true }
+    AnimatedVisibility(
+        visible = shown,
+        enter = fadeIn(tween(220)) + slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it / 3 },
+    ) { content() }
+}
+
+/** Three dots that rise one after another while the AI is thinking. */
+@Composable
+private fun TypingDots(modifier: Modifier = Modifier) {
+    val g = LocalGlass.current
+    val reduced = LocalReducedMotion.current
+    val transition = rememberInfiniteTransition(label = "dots")
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        repeat(3) { index ->
+            val lift by transition.animateFloat(
+                initialValue = 0f,
+                targetValue = if (reduced) 0f else 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = keyframes {
+                        durationMillis = 1200
+                        0f at 0
+                        1f at 200 + index * 150
+                        0f at 500 + index * 150
+                        0f at 1200
+                    },
+                ),
+                label = "dot$index",
+            )
+            Box(
+                Modifier
+                    .size(8.dp)
+                    .graphicsLayer { translationY = -6.dp.toPx() * lift; alpha = 0.45f + 0.55f * lift }
+                    .clip(CircleShape)
+                    .background(g.accent),
+            )
         }
     }
 }
