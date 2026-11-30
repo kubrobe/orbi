@@ -37,6 +37,8 @@ data class AppSettings(
     val widgetHideAmounts: Boolean = false,
     /** Tapped on the widget itself: hides amounts there whether or not the lock is on. */
     val widgetMasked: Boolean = false,
+    /** Widget spending ring: false = today, true = budget month. Toggled by tapping the widget's period chip. */
+    val widgetRingMonth: Boolean = false,
     /** Accent color theme (Day 4.5 design upgrade). */
     val accent: AccentTheme = AccentTheme.GRAPHITE,
     /** Light vibration on taps and confirmations. */
@@ -85,6 +87,7 @@ class SettingsStore(private val context: Context) {
     private val lockTimeoutKey = intPreferencesKey("lock_timeout_sec")
     private val widgetHideKey = booleanPreferencesKey("widget_hide_amounts")
     private val widgetMaskedKey = booleanPreferencesKey("widget_masked")
+    private val widgetRingMonthKey = booleanPreferencesKey("widget_ring_month")
     private val accentKey = stringPreferencesKey("accent_theme")
     private val hapticsKey = booleanPreferencesKey("haptics_enabled")
     private val reminderKey = booleanPreferencesKey("reminder_enabled")
@@ -109,6 +112,7 @@ class SettingsStore(private val context: Context) {
                 .takeIf { it in AppSettings.LOCK_TIMEOUTS } ?: AppSettings.LOCK_TIMEOUT_DEFAULT,
             widgetHideAmounts = prefs[widgetHideKey] ?: false,
             widgetMasked = prefs[widgetMaskedKey] ?: false,
+            widgetRingMonth = prefs[widgetRingMonthKey] ?: false,
             accent = enumOr(prefs[accentKey], AccentTheme.GRAPHITE),
             hapticsEnabled = prefs[hapticsKey] ?: true,
             reminderEnabled = prefs[reminderKey] ?: false,
@@ -190,6 +194,10 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setWidgetMasked(masked: Boolean) {
         context.dataStore.edit { it[widgetMaskedKey] = masked }
+    }
+
+    suspend fun setWidgetRingMonth(month: Boolean) {
+        context.dataStore.edit { it[widgetRingMonthKey] = month }
     }
 
     suspend fun setWidgetHideAmounts(hide: Boolean) {

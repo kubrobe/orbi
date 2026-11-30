@@ -87,6 +87,15 @@ class ToggleMaskAction : ActionCallback {
     }
 }
 
+/** Tap on the period chip: flips the spending ring between today and the budget month. */
+class TogglePeriodAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val store = (context.applicationContext as OrbiApp).container.settings
+        store.setWidgetRingMonth(!store.settings.first().widgetRingMonth)
+        WidgetUpdater.refresh(context)
+    }
+}
+
 private fun Color.cp() = ColorProvider(this)
 
 @Composable
@@ -149,7 +158,7 @@ private fun WideLayout(context: Context, s: WidgetSnapshot) {
                 Total(s)
                 SpentLine(s)
             }
-            RingOrSafe(s)
+            RingOrSafe(context, s)
         }
         Spacer(GlanceModifier.height(4.dp))
         QuickRow(context, s)
@@ -164,7 +173,7 @@ private fun TallLayout(context: Context, s: WidgetSnapshot) {
                 Total(s)
                 SpentLine(s)
             }
-            RingOrSafe(s)
+            RingOrSafe(context, s)
         }
         Spacer(GlanceModifier.height(4.dp))
         WalletLines(s, max = 2)
@@ -193,11 +202,37 @@ private fun SpentLine(s: WidgetSnapshot) {
     }
 }
 
+/** Where the money went: period chip (toggle) + donut (opens Stats). Shown when there is no budget ring. */
+@Composable
+private fun SpendRing(context: Context, s: WidgetSnapshot, bmp: android.graphics.Bitmap) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            GlanceModifier
+                .height(28.dp)
+                .padding(horizontal = 4.dp)
+                .clickable(actionRunCallback<TogglePeriodAction>())
+                .semantics { contentDescription = s.periodToggleHint },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(s.periodLabel, style = TextStyle(color = s.colors.textSecondary.cp(), fontSize = 11.sp, fontWeight = FontWeight.Medium), maxLines = 1)
+        }
+        Image(
+            provider = ImageProvider(bmp),
+            contentDescription = s.spendRingHint,
+            modifier = GlanceModifier.size(52.dp)
+                .clickable(actionStartActivity(MainActivity.intentFor(context, LaunchAction.STATS))),
+            contentScale = ContentScale.Fit,
+        )
+    }
+}
+
 /** Budget ring when a budget is set; otherwise nothing. "Over" is still said in words (not colour alone). */
 @Composable
-private fun RingOrSafe(s: WidgetSnapshot) {
+private fun RingOrSafe(context: Context, s: WidgetSnapshot) {
     val ring = s.ring
-    if (ring != null) {
+    if (ring == null && s.spendRing != null) {
+        SpendRing(context, s, s.spendRing)
+    } else if (ring != null) {
         Image(
             provider = ImageProvider(ring),
             contentDescription = s.safeToday?.let { "${s.safeLabel}: $it" },

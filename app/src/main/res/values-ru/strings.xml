@@ -377,6 +377,10 @@
     <string name="widget_recent">Недавние</string>
     <string name="widget_budget_used">Бюджет использован на %1$d%%</string>
     <string name="widget_tap_hide">Нажмите, чтобы скрыть или показать суммы</string>
+    <string name="widget_period_today">Сегодня</string>
+    <string name="widget_period_month">Месяц</string>
+    <string name="widget_spend_ring">Расходы по категориям. Нажмите, чтобы открыть статистику.</string>
+    <string name="widget_period_toggle">Переключить между сегодня и этим месяцем</string>
     <string name="widget_no_expenses">Расходов пока нет</string>
     <string name="settings_accent">Акцентный цвет</string>
     <string name="accent_teal">Бирюзовый</string>

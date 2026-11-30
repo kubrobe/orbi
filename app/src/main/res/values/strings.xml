@@ -383,6 +383,10 @@
     <string name="widget_recent">Recent</string>
     <string name="widget_budget_used">%1$d%% of budget used</string>
     <string name="widget_tap_hide">Tap to hide or show amounts</string>
+    <string name="widget_period_today">Today</string>
+    <string name="widget_period_month">Month</string>
+    <string name="widget_spend_ring">Spending by category. Tap to open stats.</string>
+    <string name="widget_period_toggle">Switch between today and this month</string>
     <string name="widget_no_expenses">No expenses yet</string>
     <string name="settings_accent">Accent color</string>
     <string name="accent_teal">Teal</string>
