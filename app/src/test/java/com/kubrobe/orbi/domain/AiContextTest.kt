@@ -44,4 +44,10 @@ class AiContextTest {
         val text = AiContext.build("Nov", (1..500).map { "Cat$it" to "1" }, null, null)
         assertTrue(text.length <= AiContext.MAX_LENGTH)
     }
+
+    @Test fun balancesAreListedByKindWithTotal() {
+        val text = AiContext.build("Nov", emptyList(), null, null, listOf("Cash (UZS)" to "50 000 so'm"), "50 000 so'm")
+        assertTrue(text.contains("- Cash (UZS): 50 000 so'm"))
+        assertTrue(text.contains("Total balance: 50 000 so'm"))
+    }
 }

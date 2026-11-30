@@ -26,6 +26,7 @@ object AiUrl {
 object AiContext {
     const val MAX_LENGTH = 6000
     const val MAX_DETAIL_LINES = 40
+    const val MAX_BALANCE_LINES = 12
 
     /** Control characters and line breaks in notes could fake extra lines of "data", so they become spaces. */
     fun clean(text: String, max: Int = 80): String =
@@ -36,10 +37,19 @@ object AiContext {
         totals: List<Pair<String, String>>,
         budgetLine: String?,
         details: List<Pair<String, String>>?,
+        balances: List<Pair<String, String>> = emptyList(),
+        totalBalance: String? = null,
     ): String {
         val out = StringBuilder()
         out.append("Spending period: ").append(clean(periodLabel)).append('\n')
         if (budgetLine != null) out.append("Budget: ").append(clean(budgetLine)).append('\n')
+        if (balances.isNotEmpty()) {
+            out.append("Money on hand now (balance by kind of wallet, no names):\n")
+            balances.take(MAX_BALANCE_LINES).forEach { (kind, amount) ->
+                out.append("- ").append(clean(kind, 40)).append(": ").append(clean(amount, 40)).append('\n')
+            }
+            if (totalBalance != null) out.append("Total balance: ").append(clean(totalBalance, 40)).append('\n')
+        }
         out.append("Spent by category:\n")
         if (totals.isEmpty()) out.append("- nothing yet\n")
         totals.forEach { (name, amount) -> out.append("- ").append(clean(name, 40)).append(": ").append(clean(amount, 40)).append('\n') }

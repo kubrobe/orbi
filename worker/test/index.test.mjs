@@ -42,7 +42,7 @@ test("categorize and chat validate input", async () => {
   assert.equal((await handle(req("/v1/categorize", { merchant: "x", categories: [] }), env, upstream("x"))).status, 400);
   assert.equal((await handle(req("/v1/chat", { question: "  " }), env, upstream("x"))).status, 400);
   assert.equal((await handle(req("/v1/chat", "not json"), env, upstream("x"))).status, 400);
-  assert.equal((await handle(req("/v1/chat", { question: "x".repeat(20000) }), env, upstream("x"))).status, 413);
+  assert.equal((await handle(req("/v1/chat", { question: "x".repeat(30000) }), env, upstream("x"))).status, 413);
 });
 
 test("chat returns the answer and sends the fixed prompt to the configured model", async () => {
@@ -148,4 +148,17 @@ test("backup works on Workers KV (free, no card)", async () => {
   assert.equal(info.size, 200);
   const back = new Uint8Array(await (await handle(get("/v1/backup"), e)).arrayBuffer());
   assert.deepEqual(back, file);
+});
+
+test("chat sends recent history as earlier turns and ignores junk", async () => {
+  let sent;
+  const spy = async (url, init) => {
+    sent = JSON.parse(init.body);
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "ok" }] } }] }));
+  };
+  const history = [{ role: "user", text: "hi" }, { role: "model", text: "hello" }, { role: "x", text: "" }, 5];
+  await handle(req("/v1/chat", { question: "why?", context: "d", history }), env, spy);
+  assert.deepEqual(sent.contents.slice(0, 2).map((c) => c.role), ["user", "model"]);
+  assert.equal(sent.contents.length, 3);
+  assert.match(sent.contents[2].parts[0].text, /why\?/);
 });

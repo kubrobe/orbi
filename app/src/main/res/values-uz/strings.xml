@@ -577,7 +577,7 @@
     <string name="settings_ai_token">Kirish tokeni</string>
     <string name="settings_ai_invalid">To‘liq https manzil va token kiriting. AI’ni o‘chirish uchun manzilni tozalang.</string>
     <string name="settings_ai_share_title">Izoh va summalarni ulashish</string>
-    <string name="settings_ai_share_body">O‘chiq: AI faqat toifalar bo‘yicha jami summalarni ko‘radi. Yoqiq: to‘lov nomlari, izohlar va summalarni ham ko‘radi, sana va hamyon nomlarini hech qachon.</string>
+    <string name="settings_ai_share_body">O‘chiq: AI faqat toifalar bo‘yicha jami summalar va hamyon turlari bo‘yicha qoldiqni ko‘radi. Yoqiq: to‘lov nomlari, izohlar va summalarni ham ko‘radi, sana va hamyon nomlarini hech qachon.</string>
     <string name="review_ai_suggest">Toifani taklif qilish</string>
     <string name="review_ai_thinking">O‘ylayapman…</string>
     <string name="review_ai_suggested">AI %1$s toifasini taklif qildi. Tekshiring va Qo‘shish’ni bosing.</string>
@@ -592,8 +592,8 @@
     <string name="chat_not_set_up_title">AI sozlanmagan</string>
     <string name="chat_not_set_up_body">Xarajatlaringiz haqida so‘rash uchun Sozlamalarda proksi manzili va tokenni kiriting.</string>
     <string name="chat_open_settings">Sozlamalarni ochish</string>
-    <string name="chat_privacy_totals">Har bir savol bilan shu oy toifalar bo‘yicha jami summalar AI proksi’ngizga yuboriladi. Boshqa hech narsa emas.</string>
-    <string name="chat_privacy_details">Har bir savol bilan shu oy toifalar bo‘yicha jami summalar va so‘nggi to‘lov nomlari hamda summalari AI proksi’ngizga yuboriladi.</string>
+    <string name="chat_privacy_totals">Har bir savol bilan shu oy toifalar bo‘yicha jami summalar va hamyon turlari (Naqd, Karta…) bo‘yicha qoldiq AI proksi’ngizga yuboriladi. Hamyon nomlari yuborilmaydi. Shu suhbatning oxirgi bir necha xabari ham yuboriladi.</string>
+    <string name="chat_privacy_details">Har bir savol bilan shu oy toifalar bo‘yicha jami summalar, hamyon turlari bo‘yicha qoldiq hamda so‘nggi to‘lov nomlari va summalari AI proksi’ngizga yuboriladi. Shu suhbatning oxirgi bir necha xabari ham yuboriladi.</string>
     <string name="chat_hello">Shu oydagi xarajatlar haqida so‘rang. Men xulosani o‘qiy olaman, lekin hech narsani o‘zgartira olmayman.</string>
     <string name="chat_idea_top">Pulim ko‘proq nimaga ketdi?</string>
     <string name="chat_idea_track">Byudjetga sig‘ayapmanmi?</string>
@@ -611,4 +611,7 @@
     <string name="backup_cloud_restore_button">Bulutdan tiklash</string>
     <string name="backup_cloud_restore_title">Bulutdan tiklash</string>
     <string name="backup_cloud_saved">Zaxira yuklandi</string>
+    <string name="home_ask_ai_body">Xarajatlar, qoldiq va byudjet haqida so‘rang</string>
+    <string name="add_ai_use">AI taklifi: %1$s · ishlatish uchun bosing</string>
+    <string name="chat_privacy_short">AI proksi’ngizga yuboriladi · batafsil uchun bosing</string>
 </resources>

@@ -589,7 +589,7 @@
     <string name="settings_ai_token">Токен доступа</string>
     <string name="settings_ai_invalid">Введите полный адрес https и токен. Очистите адрес, чтобы выключить ИИ.</string>
     <string name="settings_ai_share_title">Делиться заметками и суммами</string>
-    <string name="settings_ai_share_body">Выкл.: ИИ видит только итоги по категориям. Вкл.: ещё названия платежей, заметки и суммы, но никогда даты и названия кошельков.</string>
+    <string name="settings_ai_share_body">Выкл.: ИИ видит только итоги по категориям и остатки по видам кошельков. Вкл.: ещё названия платежей, заметки и суммы, но никогда даты и названия кошельков.</string>
     <string name="review_ai_suggest">Предложить категорию</string>
     <string name="review_ai_thinking">Думаю…</string>
     <string name="review_ai_suggested">ИИ предлагает: %1$s. Проверьте и нажмите «Добавить».</string>
@@ -604,8 +604,8 @@
     <string name="chat_not_set_up_title">ИИ не настроен</string>
     <string name="chat_not_set_up_body">Укажите адрес прокси и токен в Настройках, чтобы задавать вопросы о тратах.</string>
     <string name="chat_open_settings">Открыть настройки</string>
-    <string name="chat_privacy_totals">С каждым вопросом на ваш ИИ-прокси уходят итоги по категориям за этот месяц. Больше ничего.</string>
-    <string name="chat_privacy_details">С каждым вопросом на ваш ИИ-прокси уходят итоги по категориям за этот месяц, а также названия и суммы последних платежей.</string>
+    <string name="chat_privacy_totals">С каждым вопросом на ваш ИИ-прокси уходят итоги по категориям за этот месяц и остатки по видам кошельков (Наличные, Карта…). Названия кошельков не передаются. Последние сообщения этого чата тоже отправляются.</string>
+    <string name="chat_privacy_details">С каждым вопросом на ваш ИИ-прокси уходят итоги по категориям за этот месяц, остатки по видам кошельков, а также названия и суммы последних платежей. Последние сообщения этого чата тоже отправляются.</string>
     <string name="chat_hello">Спросите о тратах за этот месяц. Я вижу сводку, но ничего не могу изменить.</string>
     <string name="chat_idea_top">На что ушло больше всего денег?</string>
     <string name="chat_idea_track">Укладываюсь ли я в бюджет?</string>
@@ -623,4 +623,7 @@
     <string name="backup_cloud_restore_button">Восстановить из облака</string>
     <string name="backup_cloud_restore_title">Восстановить из облака</string>
     <string name="backup_cloud_saved">Копия загружена</string>
+    <string name="home_ask_ai_body">Спросите о тратах, остатках и бюджете</string>
+    <string name="add_ai_use">ИИ предлагает: %1$s · нажмите, чтобы выбрать</string>
+    <string name="chat_privacy_short">Отправляется на ваш ИИ-прокси · нажмите для деталей</string>
 </resources>

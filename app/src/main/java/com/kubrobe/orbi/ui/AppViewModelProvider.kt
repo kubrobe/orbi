@@ -33,7 +33,7 @@ object AppViewModelProvider {
         initializer { ReviewViewModel(orbi().container.captureRepository, orbi().container.repository, orbi().container.aiClient, orbi().container.settings) }
         initializer { CaptureSetupViewModel(orbi(), orbi().container.captureSettings) }
         initializer { ImportViewModel(orbi(), orbi().container.captureRepository, orbi().container.repository) }
-        initializer { AddTransactionViewModel(createSavedStateHandle(), orbi().container.repository, orbi().container.receiptStore, orbi().container.receiptScanner) }
+        initializer { AddTransactionViewModel(createSavedStateHandle(), orbi().container.repository, orbi().container.receiptStore, orbi().container.receiptScanner, orbi().container.aiClient, orbi().container.settings) }
         initializer { HistoryViewModel(orbi().container.repository, orbi().container.receiptStore) }
         initializer { WalletDetailViewModel(createSavedStateHandle(), orbi().container.repository) }
         initializer { WalletsViewModel(orbi().container.repository, orbi().container.transferRepository, orbi().container.rates) }

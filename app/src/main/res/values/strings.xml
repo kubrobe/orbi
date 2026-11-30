@@ -593,7 +593,7 @@
     <string name="settings_ai_token">Access token</string>
     <string name="settings_ai_invalid">Use a full https address and a token. Clear the address to switch AI off.</string>
     <string name="settings_ai_share_title">Share notes and amounts</string>
-    <string name="settings_ai_share_body">Off: the AI only sees category totals. On: it also sees payment names, notes and amounts, never dates or wallet names.</string>
+    <string name="settings_ai_share_body">Off: the AI only sees category totals and balances by kind of wallet. On: it also sees payment names, notes and amounts, never dates or wallet names.</string>
     <string name="review_ai_suggest">Suggest category</string>
     <string name="review_ai_thinking">Thinking…</string>
     <string name="review_ai_suggested">AI suggests %1$s. Check it, then tap Add.</string>
@@ -608,8 +608,8 @@
     <string name="chat_not_set_up_title">AI is not set up</string>
     <string name="chat_not_set_up_body">Add your proxy address and token in Settings to ask questions about your spending.</string>
     <string name="chat_open_settings">Open Settings</string>
-    <string name="chat_privacy_totals">Each question sends this month\'s category totals to your AI proxy. Nothing else.</string>
-    <string name="chat_privacy_details">Each question sends this month\'s category totals plus recent payment names and amounts to your AI proxy.</string>
+    <string name="chat_privacy_totals">Each question sends this month\'s category totals and your balances by kind of wallet (Cash, Card…) to your AI proxy. No wallet names. The last few messages of this chat are sent too.</string>
+    <string name="chat_privacy_details">Each question sends this month\'s category totals, your balances by kind of wallet, plus recent payment names and amounts to your AI proxy. The last few messages of this chat are sent too.</string>
     <string name="chat_hello">Ask about this month\'s spending. I can read your summary but I can\'t change anything.</string>
     <string name="chat_idea_top">Where did most of my money go?</string>
     <string name="chat_idea_track">Am I on track with my budget?</string>
@@ -627,4 +627,7 @@
     <string name="backup_cloud_restore_button">Restore from cloud</string>
     <string name="backup_cloud_restore_title">Restore from cloud</string>
     <string name="backup_cloud_saved">Backup uploaded</string>
+    <string name="home_ask_ai_body">Ask about your spending, balances and budget</string>
+    <string name="add_ai_use">AI suggests %1$s · tap to use</string>
+    <string name="chat_privacy_short">Sent to your AI proxy · tap for details</string>
 </resources>

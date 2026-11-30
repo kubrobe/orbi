@@ -66,6 +66,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Backspace
 import androidx.compose.material.icons.rounded.CalendarMonth
@@ -299,6 +300,16 @@ fun AddTransactionScreen(
                 ),
                 modifier = Modifier.fillMaxWidth(),
             )
+
+            if (form.type == TxType.EXPENSE) {
+                val aiHint by viewModel.aiHint.collectAsStateWithLifecycle()
+                val categoryNames = state.categories.map { it.id to categoryName(it) }
+                LaunchedEffect(form.note, form.type) {
+                    kotlinx.coroutines.delay(800)
+                    viewModel.suggestCategory(form.note, categoryNames)
+                }
+                if (form.note.trim().length >= 3) AiCategoryHint(aiHint, state.categories, form.categoryId, viewModel::acceptSuggestion)
+            }
 
             if (form.type != TxType.TOP_UP) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -660,5 +671,24 @@ private fun ReceiptAttach(
         if (scanFailed) Text(stringResource(R.string.receipt_scan_failed), style = MaterialTheme.typography.bodySmall, color = g.expense)
         if (busy) Text(stringResource(R.string.receipt_saving), style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
         if (failed) Text(stringResource(R.string.receipt_failed), style = MaterialTheme.typography.bodySmall, color = g.expense)
+    }
+}
+
+@Composable
+private fun AiCategoryHint(hint: AddAi, categories: List<CategoryEntity>, chosenId: Long?, onAccept: (Long) -> Unit) {
+    val g = LocalGlass.current
+    when (hint) {
+        AddAi.Off, AddAi.Idle -> Unit
+        AddAi.NeedsSharing -> Text(stringResource(R.string.review_ai_needs_sharing), style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
+        AddAi.Loading -> Text(stringResource(R.string.review_ai_thinking), style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
+        is AddAi.Suggested -> if (hint.categoryId != chosenId) {
+            val name = categories.firstOrNull { it.id == hint.categoryId }?.let { categoryName(it) } ?: return
+            GlassChip(
+                label = stringResource(R.string.add_ai_use, name),
+                selected = false,
+                onClick = { onAccept(hint.categoryId) },
+                icon = Icons.Rounded.AutoAwesome,
+            )
+        }
     }
 }
