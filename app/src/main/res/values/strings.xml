@@ -629,4 +629,5 @@
     <string name="backup_cloud_saved">Backup uploaded</string>
     <string name="home_ask_ai_body">Ask about your spending, balances and budget</string>
     <string name="add_ai_use">AI suggests %1$s · tap to use</string>
+    <string name="chat_privacy_short">Sent to your AI proxy · tap for details</string>
 </resources>

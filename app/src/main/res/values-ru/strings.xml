@@ -625,4 +625,5 @@
     <string name="backup_cloud_saved">Копия загружена</string>
     <string name="home_ask_ai_body">Спросите о тратах, остатках и бюджете</string>
     <string name="add_ai_use">ИИ предлагает: %1$s · нажмите, чтобы выбрать</string>
+    <string name="chat_privacy_short">Отправляется на ваш ИИ-прокси · нажмите для деталей</string>
 </resources>

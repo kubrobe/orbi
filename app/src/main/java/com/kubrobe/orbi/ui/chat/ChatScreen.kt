@@ -1,13 +1,27 @@
 package com.kubrobe.orbi.ui.chat
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -18,7 +32,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,7 +57,6 @@ import com.kubrobe.orbi.ui.components.BackTopBar
 import com.kubrobe.orbi.ui.components.EmptyState
 import com.kubrobe.orbi.ui.components.GlassChip
 import com.kubrobe.orbi.ui.components.aiProblemRes
-import com.kubrobe.orbi.ui.theme.GlassCard
 import com.kubrobe.orbi.ui.theme.LocalGlass
 
 @Composable
@@ -79,28 +91,49 @@ fun ChatScreen(
             TextButton(onClick = onOpenSettings) { Text(stringResource(R.string.chat_open_settings), color = g.accent) }
             return@Column
         }
-        Text(
-            stringResource(if (privacy == ChatPrivacy.WITH_DETAILS) R.string.chat_privacy_details else R.string.chat_privacy_totals),
-            style = MaterialTheme.typography.bodySmall,
-            color = g.textSecondary,
-            modifier = Modifier.padding(vertical = 6.dp),
-        )
+        // One quiet line instead of a paragraph; tap to read exactly what is sent.
+        var privacyOpen by rememberSaveable { mutableStateOf(false) }
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { privacyOpen = !privacyOpen }.padding(vertical = 6.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Icon(Icons.Rounded.Lock, contentDescription = null, tint = g.textSecondary, modifier = Modifier.size(14.dp).padding(top = 2.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(
+                stringResource(
+                    if (privacyOpen) {
+                        if (privacy == ChatPrivacy.WITH_DETAILS) R.string.chat_privacy_details else R.string.chat_privacy_totals
+                    } else R.string.chat_privacy_short,
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = g.textSecondary,
+            )
+        }
+        val ideas = listOf(R.string.chat_idea_top, R.string.chat_idea_track, R.string.chat_idea_cut).map { stringResource(it) }
         LazyColumn(
             state = listState,
             modifier = Modifier.weight(1f).fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(vertical = 8.dp),
         ) {
             if (state.messages.isEmpty()) {
                 item(key = "hello") {
-                    GlassCard(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(stringResource(R.string.chat_hello), style = MaterialTheme.typography.bodyMedium, color = g.textPrimary)
-                            val ideas = listOf(R.string.chat_idea_top, R.string.chat_idea_track, R.string.chat_idea_cut)
-                            ideas.forEach { res ->
-                                val text = stringResource(res)
-                                GlassChip(text, selected = false, onClick = { submit(text) })
-                            }
-                        }
+                    Column(
+                        Modifier.fillMaxWidth().padding(top = 32.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Box(
+                            Modifier.size(56.dp).clip(CircleShape).background(g.accent.copy(alpha = 0.14f)),
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = g.accent, modifier = Modifier.size(28.dp)) }
+                        Text(
+                            stringResource(R.string.chat_hello),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = g.textSecondary,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 24.dp),
+                        )
                     }
                 }
             }
@@ -112,16 +145,19 @@ fun ChatScreen(
                 }
             }
             if (state.sending) {
-                item(key = "typing") {
-                    Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(Modifier.height(20.dp), color = g.accent, strokeWidth = 2.dp)
-                        Spacer(Modifier.padding(horizontal = 6.dp))
-                        Text(stringResource(R.string.review_ai_thinking), style = MaterialTheme.typography.bodySmall, color = g.textSecondary)
-                    }
-                }
+                item(key = "typing") { Bubble(stringResource(R.string.review_ai_thinking), mine = false, subtle = true) }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Quick questions: one tap, always within reach above the input.
+        if (!state.sending) {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(vertical = 6.dp),
+            ) {
+                items(ideas) { text -> GlassChip(text, selected = false, onClick = { submit(text) }) }
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = input,
                 onValueChange = { input = it.take(500) },
@@ -129,26 +165,65 @@ fun ChatScreen(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = { submit(input) }),
                 maxLines = 3,
+                shape = RoundedCornerShape(28.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = g.accent,
+                    unfocusedBorderColor = g.glassBorderTop,
+                    focusedTextColor = g.textPrimary,
+                    unfocusedTextColor = g.textPrimary,
+                    cursorColor = g.accent,
+                    focusedContainerColor = g.glassFillTop,
+                    unfocusedContainerColor = g.glassFillBottom,
+                ),
                 modifier = Modifier.weight(1f),
             )
-            IconButton(onClick = { submit(input) }, enabled = input.isNotBlank() && !state.sending) {
-                Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = stringResource(R.string.chat_send), tint = g.accent)
+            Spacer(Modifier.width(8.dp))
+            val canSend = input.isNotBlank() && !state.sending
+            IconButton(
+                onClick = { submit(input) },
+                enabled = canSend,
+                modifier = Modifier.size(52.dp).clip(CircleShape).background(if (canSend) g.accent else g.glassFillBottom),
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Rounded.Send,
+                    contentDescription = stringResource(R.string.chat_send),
+                    tint = if (canSend) g.onAccent else g.textSecondary,
+                )
             }
         }
     }
 }
 
 @Composable
-private fun Bubble(text: String, mine: Boolean, error: Boolean = false) {
+private fun Bubble(text: String, mine: Boolean, error: Boolean = false, subtle: Boolean = false) {
     val g = LocalGlass.current
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
-        GlassCard(Modifier.fillMaxWidth(0.88f)) {
-            Text(
-                text,
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (error) g.expense else if (mine) g.accent else g.textPrimary,
-                modifier = Modifier.padding(14.dp),
-            )
+    val shape = RoundedCornerShape(
+        topStart = 20.dp, topEnd = 20.dp,
+        bottomStart = if (mine) 20.dp else 6.dp,
+        bottomEnd = if (mine) 6.dp else 20.dp,
+    )
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.Bottom) {
+        if (!mine) {
+            Box(
+                Modifier.padding(end = 8.dp, bottom = 2.dp).size(26.dp).clip(CircleShape).background(g.accent.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = g.accent, modifier = Modifier.size(15.dp)) }
+        }
+        Box(
+            Modifier
+                .widthIn(max = 300.dp)
+                .clip(shape)
+                .background(if (mine) g.accent.copy(alpha = 0.20f) else g.glassFillTop)
+                .border(1.dp, if (mine) g.accent.copy(alpha = 0.30f) else g.glassBorderTop, shape),
+        ) {
+            SelectionContainer {
+                Text(
+                    text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (error) g.expense else if (subtle) g.textSecondary else g.textPrimary,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                )
+            }
         }
     }
 }

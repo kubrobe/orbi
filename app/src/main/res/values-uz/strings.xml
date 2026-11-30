@@ -613,4 +613,5 @@
     <string name="backup_cloud_saved">Zaxira yuklandi</string>
     <string name="home_ask_ai_body">Xarajatlar, qoldiq va byudjet haqida so‘rang</string>
     <string name="add_ai_use">AI taklifi: %1$s · ishlatish uchun bosing</string>
+    <string name="chat_privacy_short">AI proksi’ngizga yuboriladi · batafsil uchun bosing</string>
 </resources>
