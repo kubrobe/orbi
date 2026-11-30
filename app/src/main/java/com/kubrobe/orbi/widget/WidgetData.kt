@@ -18,6 +18,7 @@ import com.kubrobe.orbi.data.db.WalletEntity
 import com.kubrobe.orbi.domain.BudgetMath
 import com.kubrobe.orbi.domain.Money
 import com.kubrobe.orbi.ui.components.categoryNameRes
+import com.kubrobe.orbi.ui.theme.accentFor
 import com.kubrobe.orbi.ui.theme.glassColorsFor
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
@@ -47,6 +48,12 @@ data class WidgetSnapshot(
     val overToday: Boolean,
     /** Ring picture of how much of the period's budget is used; null when no budget or amounts are hidden. */
     val ring: Bitmap?,
+    /** Where the money went (top 3 categories + Other), as a donut picture; null when amounts are hidden. */
+    val spendRing: Bitmap?,
+    /** Label of the period chip ("Today" / "Month") that flips [spendRing] between the two. */
+    val periodLabel: String,
+    val periodToggleHint: String,
+    val spendRingHint: String,
     val wallets: List<Pair<String, String>>,
     val quickCategories: List<QuickCategory>,
     /** Last expenses: category name to amount. */
@@ -58,6 +65,7 @@ data class WidgetSnapshot(
 object WidgetData {
     private const val HIDDEN = "••••"
     private const val RING_DP = 48
+    private const val SPEND_RING_DP = 52
 
     suspend fun load(context: Context): WidgetSnapshot {
         val c = (context.applicationContext as OrbiApp).container
@@ -107,6 +115,12 @@ object WidgetData {
 
         val ring = if (budget != null && !hide) drawRing(context, budget.usedFraction, colors) else null
 
+        val month = settings.widgetRingMonth
+        val ringRows = if (month) expenses else expenses.filter {
+            java.time.Instant.ofEpochMilli(it.occurredAt).atZone(zone).toLocalDate() == today
+        }
+        val spendRing = if (hide) null else drawSpendRing(context, ringRows, categories, rates, settings.mainCurrency, colors)
+
         return WidgetSnapshot(
             colors = colors,
             totalLabel = context.getString(R.string.home_total_balance),
@@ -117,6 +131,10 @@ object WidgetData {
             safeToday = safeText,
             overToday = overToday,
             ring = ring,
+            spendRing = spendRing,
+            periodLabel = context.getString(if (month) R.string.widget_period_month else R.string.widget_period_today),
+            periodToggleHint = context.getString(R.string.widget_period_toggle),
+            spendRingHint = context.getString(R.string.widget_spend_ring),
             wallets = wallets.map { walletLabel(context, it.wallet) to fmt(it.balanceMinor, it.wallet.currency) },
             quickCategories = quick,
             recent = recent,
@@ -150,6 +168,64 @@ object WidgetData {
             textAlign = Paint.Align.CENTER
         }
         val pct = "${(used * 100).toInt().coerceAtMost(999)}%"
+        canvas.drawText(pct, size / 2f, size / 2f - (text.ascent() + text.descent()) / 2f, text)
+        return bmp
+    }
+
+    /** Donut of spending by category: the three biggest plus "Other". Muted colours, thin gaps, top share in the middle. */
+    private fun drawSpendRing(
+        context: Context,
+        rows: List<com.kubrobe.orbi.data.db.TransactionEntity>,
+        categories: List<CategoryEntity>,
+        rates: com.kubrobe.orbi.domain.RateTable,
+        main: com.kubrobe.orbi.domain.CurrencyCode,
+        colors: WidgetColors,
+    ): Bitmap {
+        val colorOf = categories.associate { it.id to it.colorIndex }
+        val totals = HashMap<Long?, Long>()
+        for (tx in rows) {
+            val v = rates.convert(tx.amountMinor, tx.currency, main) ?: continue
+            if (v <= 0L) continue
+            totals[tx.categoryId] = (totals[tx.categoryId] ?: 0L) + v
+        }
+        val sorted = totals.entries.sortedByDescending { it.value }
+        val top = sorted.take(3)
+        val restSum = sorted.drop(3).sumOf { it.value }
+        val sum = sorted.sumOf { it.value }
+
+        val density = context.resources.displayMetrics.density
+        val size = (SPEND_RING_DP * density).toInt().coerceAtLeast(1)
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val stroke = 7f * density
+        val rect = RectF(stroke / 2, stroke / 2, size - stroke / 2, size - stroke / 2)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = stroke
+            strokeCap = Paint.Cap.BUTT
+        }
+        paint.color = colors.textSecondary.copy(alpha = 0.22f).toArgb()
+        canvas.drawArc(rect, 0f, 360f, false, paint)
+        if (sum <= 0L) return bmp
+
+        fun muted(c: Color) = androidx.compose.ui.graphics.lerp(c, colors.textSecondary, 0.35f)
+        val slices = top.map { (it.value to (it.key?.let { id -> muted(accentFor(colorOf[id] ?: 10)) } ?: colors.textSecondary.copy(alpha = 0.6f))) } +
+            (if (restSum > 0L) listOf(restSum to colors.textSecondary.copy(alpha = 0.55f)) else emptyList())
+        val gap = if (slices.size > 1) 4f else 0f
+        var start = -90f
+        for ((value, color) in slices) {
+            val sweep = 360f * value / sum
+            paint.color = color.toArgb()
+            canvas.drawArc(rect, start + gap / 2, (sweep - gap).coerceAtLeast(1f), false, paint)
+            start += sweep
+        }
+        val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = colors.text.toArgb()
+            textSize = 12f * density
+            typeface = Typeface.DEFAULT_BOLD
+            textAlign = Paint.Align.CENTER
+        }
+        val pct = "${(slices.first().first * 100f / sum).toInt()}%"
         canvas.drawText(pct, size / 2f, size / 2f - (text.ascent() + text.descent()) / 2f, text)
         return bmp
     }

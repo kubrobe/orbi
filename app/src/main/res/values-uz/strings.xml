@@ -372,6 +372,10 @@
     <string name="widget_recent">So‘nggi</string>
     <string name="widget_budget_used">Byudjetning %1$d%% ishlatildi</string>
     <string name="widget_tap_hide">Summalarni yashirish yoki ko‘rsatish uchun bosing</string>
+    <string name="widget_period_today">Bugun</string>
+    <string name="widget_period_month">Oy</string>
+    <string name="widget_spend_ring">Kategoriya bo‘yicha xarajatlar. Statistikani ochish uchun bosing.</string>
+    <string name="widget_period_toggle">Bugun va shu oy o‘rtasida almashtirish</string>
     <string name="widget_no_expenses">Hali xarajat yo‘q</string>
     <string name="settings_accent">Urg‘u rangi</string>
     <string name="accent_teal">Firuza</string>
