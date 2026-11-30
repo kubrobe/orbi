@@ -196,6 +196,8 @@ data class GoalEntity(
     val iconKey: String,
     val colorIndex: Int,
     val createdAt: Long,
+    /** Linked wallet: the goal's progress is that wallet's balance and manual deposits are off. Null = manual goal. */
+    val walletId: Long? = null,
 )
 
 /**

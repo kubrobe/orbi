@@ -28,6 +28,7 @@ object AiContext {
     const val MAX_DETAIL_LINES = 40
     const val MAX_BALANCE_LINES = 12
     const val MAX_LIMIT_LINES = 20
+    const val MAX_GOAL_LINES = 10
 
     /** Control characters and line breaks in notes could fake extra lines of "data", so they become spaces. */
     fun clean(text: String, max: Int = 80): String =
@@ -41,6 +42,7 @@ object AiContext {
         balances: List<Pair<String, String>> = emptyList(),
         totalBalance: String? = null,
         categoryLimits: List<Pair<String, String>> = emptyList(),
+        goals: List<String> = emptyList(),
     ): String {
         val out = StringBuilder()
         out.append("Spending period: ").append(clean(periodLabel)).append('\n')
@@ -51,6 +53,10 @@ object AiContext {
                 out.append("- ").append(clean(kind, 40)).append(": ").append(clean(amount, 40)).append('\n')
             }
             if (totalBalance != null) out.append("Total balance: ").append(clean(totalBalance, 40)).append('\n')
+        }
+        if (goals.isNotEmpty()) {
+            out.append("Savings goals (read-only):\n")
+            goals.take(MAX_GOAL_LINES).forEach { out.append("- ").append(clean(it, 160)).append('\n') }
         }
         out.append("Spent by category:\n")
         if (totals.isEmpty()) out.append("- nothing yet\n")

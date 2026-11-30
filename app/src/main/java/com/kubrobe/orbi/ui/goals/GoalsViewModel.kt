@@ -25,6 +25,15 @@ data class GoalsUiState(
     val wallets: List<WalletWithBalance> = emptyList(),
 )
 
+/** Goals linked to a wallet show that wallet's balance as saved; manual goals keep their deposits. */
+fun List<GoalWithSaved>.withWalletProgress(wallets: List<WalletWithBalance>): List<GoalWithSaved> {
+    val balances = wallets.associate { it.wallet.id to it.balanceMinor }
+    return map { g ->
+        val id = g.goal.walletId ?: return@map g
+        g.copy(savedMinor = (balances[id] ?: 0L).coerceAtLeast(0L))
+    }
+}
+
 fun GoalWithSaved.toItem(today: LocalDate = LocalDate.now()) = GoalItem(
     this,
     GoalMath.progress(savedMinor, goal.targetMinor, goal.deadlineEpochDay?.let(LocalDate::ofEpochDay), today),
@@ -37,7 +46,7 @@ class GoalsViewModel(
 
     val uiState: StateFlow<GoalsUiState> = combine(goals.goals, repository.walletsWithBalance) { g, w ->
         val today = LocalDate.now()
-        GoalsUiState(loaded = true, goals = g.map { it.toItem(today) }, wallets = w)
+        GoalsUiState(loaded = true, goals = g.withWalletProgress(w).map { it.toItem(today) }, wallets = w)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GoalsUiState())
 
     fun save(
@@ -48,8 +57,9 @@ class GoalsViewModel(
         deadline: LocalDate?,
         iconKey: String,
         colorIndex: Int,
+        walletId: Long?,
         onResult: (Boolean) -> Unit,
-    ) = launchChecked({ goals.save(id, name, targetMinor, currency, deadline, iconKey, colorIndex) }, onResult)
+    ) = launchChecked({ goals.save(id, name, targetMinor, currency, deadline, iconKey, colorIndex, walletId) }, onResult)
 
     fun addMoney(goalId: Long, walletId: Long, amountMinor: Long, onResult: (Boolean) -> Unit) =
         launchChecked({ goals.addMoney(goalId, walletId, amountMinor) }, onResult)
