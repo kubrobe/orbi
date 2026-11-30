@@ -40,7 +40,7 @@ object AppViewModelProvider {
         initializer { BudgetsViewModel(orbi().container.repository, orbi().container.categoryBudgetRepository, orbi().container.settings, orbi().container.rates) }
         initializer { DebtsViewModel(orbi().container.debtRepository, orbi().container.settings, orbi().container.rates) }
         initializer { RatesViewModel(orbi().container.rates) }
-        initializer { ChatViewModel(orbi(), orbi().container.repository, orbi().container.settings, orbi().container.rates, orbi().container.aiClient) }
+        initializer { ChatViewModel(orbi(), orbi().container.repository, orbi().container.settings, orbi().container.rates, orbi().container.aiClient, orbi().container.categoryBudgetRepository) }
         initializer { BackupViewModel(orbi(), orbi().container.backupRepository, orbi().container.cloudBackup) }
         initializer { SettingsViewModel(orbi().container.settings, orbi().container.rates, orbi().container.appLock) }
         initializer { GoalsViewModel(orbi().container.goalRepository, orbi().container.repository) }
